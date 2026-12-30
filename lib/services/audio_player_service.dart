@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
+
 import '../models/song.dart';
 
 enum PlayerRepeatMode { off, all, one }
@@ -21,12 +23,15 @@ class AudioPlayerService {
   Player get player => _player;
   List<Song> get queue => _queue;
   int get currentIndex => _currentIndex;
-  Song? get currentSong => _currentIndex >= 0 && _currentIndex < _queue.length ? _queue[_currentIndex] : null;
+  Song? get currentSong => _currentIndex >= 0 && _currentIndex < _queue.length
+      ? _queue[_currentIndex]
+      : null;
   bool get isShuffled => _isShuffled;
   PlayerRepeatMode get repeatMode => _repeatMode;
 
   Stream<Duration> get positionStream => _player.stream.position;
-  Stream<Duration?> get durationStream => _player.stream.duration.map((d) => d > Duration.zero ? d : null);
+  Stream<Duration?> get durationStream =>
+      _player.stream.duration.map((d) => d > Duration.zero ? d : null);
   Stream<bool> get playingStream => _player.stream.playing;
 
   Duration get position => _player.state.position;
@@ -34,6 +39,7 @@ class AudioPlayerService {
     final d = _player.state.duration;
     return d > Duration.zero ? d : null;
   }
+
   bool get playing => _player.state.playing;
 
   void configure({required String baseUrl, required String authParams}) {
@@ -94,7 +100,8 @@ class AudioPlayerService {
 
   Future<void> next() async {
     if (_queue.isEmpty) return;
-    if (_repeatMode == PlayerRepeatMode.all && _currentIndex >= _queue.length - 1) {
+    if (_repeatMode == PlayerRepeatMode.all &&
+        _currentIndex >= _queue.length - 1) {
       await playAtIndex(0);
     } else if (_currentIndex < _queue.length - 1) {
       await playAtIndex(_currentIndex + 1);
@@ -139,7 +146,8 @@ class AudioPlayerService {
   }
 
   void toggleRepeat() {
-    _repeatMode = PlayerRepeatMode.values[(_repeatMode.index + 1) % PlayerRepeatMode.values.length];
+    _repeatMode = PlayerRepeatMode
+        .values[(_repeatMode.index + 1) % PlayerRepeatMode.values.length];
   }
 
   Future<void> dispose() async {

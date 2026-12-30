@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../models/artist.dart';
 import '../providers/auth_provider.dart';
@@ -8,11 +9,7 @@ class ArtistCard extends StatelessWidget {
   final Artist artist;
   final VoidCallback? onTap;
 
-  const ArtistCard({
-    super.key,
-    required this.artist,
-    this.onTap,
-  });
+  const ArtistCard({super.key, required this.artist, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -92,7 +89,10 @@ class ArtistCard extends StatelessWidget {
                       if (artist.albumCount != null)
                         Text(
                           '${artist.albumCount} albums',
-                          style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                          style: TextStyle(
+                            color: AppTheme.subtext,
+                            fontSize: 12,
+                          ),
                         ),
                     ],
                   ),

@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/library_provider.dart';
 import '../models/song.dart';
@@ -86,37 +88,47 @@ class _SearchScreenState extends State<SearchScreen> {
           child: _isSearching
               ? Center(child: CircularProgressIndicator(color: AppTheme.green))
               : _results.isEmpty
-                  ? Center(
-                      child: _controller.text.isEmpty
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.search_rounded, color: AppTheme.subtext, size: 64),
-                                const SizedBox(height: 16),
-                                Text(
-                                  'Search for songs, artists, albums',
-                                  style: TextStyle(color: AppTheme.subtext, fontSize: 16),
-                                ),
-                              ],
-                            )
-                          : Text(
-                              'No results found',
-                              style: TextStyle(color: AppTheme.subtext, fontSize: 16),
+              ? Center(
+                  child: _controller.text.isEmpty
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.search_rounded,
+                              color: AppTheme.subtext,
+                              size: 64,
                             ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: _results.length,
-                      itemBuilder: (context, index) {
-                        return SongTile(
-                          song: _results[index],
-                          index: index,
-                          playlist: _results,
-                          showAlbum: true,
-                          showArtist: true,
-                        );
-                      },
-                    ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Search for songs, artists, albums',
+                              style: TextStyle(
+                                color: AppTheme.subtext,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          'No results found',
+                          style: TextStyle(
+                            color: AppTheme.subtext,
+                            fontSize: 16,
+                          ),
+                        ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: _results.length,
+                  itemBuilder: (context, index) {
+                    return SongTile(
+                      song: _results[index],
+                      index: index,
+                      playlist: _results,
+                      showAlbum: true,
+                      showArtist: true,
+                    );
+                  },
+                ),
         ),
       ],
     );

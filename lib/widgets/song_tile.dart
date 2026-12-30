@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../models/song.dart';
 import '../providers/player_provider.dart';
@@ -54,7 +55,9 @@ class SongTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: isCurrentPlaying ? AppTheme.hover.withAlpha(128) : Colors.transparent,
+                color: isCurrentPlaying
+                    ? AppTheme.hover.withAlpha(128)
+                    : Colors.transparent,
               ),
               child: Row(
                 children: [
@@ -62,17 +65,21 @@ class SongTile extends StatelessWidget {
                   SizedBox(
                     width: 32,
                     child: isCurrentPlaying
-                        ? Icon(Icons.equalizer_rounded, color: AppTheme.green, size: 18)
+                        ? Icon(
+                            Icons.equalizer_rounded,
+                            color: AppTheme.green,
+                            size: 18,
+                          )
                         : index != null
-                            ? Text(
-                                '${index! + 1}',
-                                style: TextStyle(
-                                  color: AppTheme.subtext,
-                                  fontSize: 14,
-                                ),
-                                textAlign: TextAlign.center,
-                              )
-                            : const SizedBox(),
+                        ? Text(
+                            '${index! + 1}',
+                            style: TextStyle(
+                              color: AppTheme.subtext,
+                              fontSize: 14,
+                            ),
+                            textAlign: TextAlign.center,
+                          )
+                        : const SizedBox(),
                   ),
 
                   const SizedBox(width: 8),
@@ -116,7 +123,9 @@ class SongTile extends StatelessWidget {
                         Text(
                           song.title,
                           style: TextStyle(
-                            color: isCurrentPlaying ? AppTheme.green : AppTheme.white,
+                            color: isCurrentPlaying
+                                ? AppTheme.green
+                                : AppTheme.white,
                             fontSize: 14,
                           ),
                           overflow: TextOverflow.ellipsis,
@@ -124,7 +133,10 @@ class SongTile extends StatelessWidget {
                         if (showArtist)
                           Text(
                             song.artist,
-                            style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                            style: TextStyle(
+                              color: AppTheme.subtext,
+                              fontSize: 12,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                       ],
@@ -153,13 +165,21 @@ class SongTile extends StatelessWidget {
 
                   // Add to a playlist
                   IconButton(
-                    icon: Icon(Icons.add_rounded, color: AppTheme.subtext, size: 18),
+                    icon: Icon(
+                      Icons.add_rounded,
+                      color: AppTheme.subtext,
+                      size: 18,
+                    ),
                     onPressed: () => showAddToPlaylistDialog(context, song),
                     tooltip: 'Add to playlist',
                   ),
                   if (playlistSourceId != null)
                     IconButton(
-                      icon: Icon(Icons.remove_rounded, color: AppTheme.subtext, size: 18),
+                      icon: Icon(
+                        Icons.remove_rounded,
+                        color: AppTheme.subtext,
+                        size: 18,
+                      ),
                       onPressed: () => _removeFromPlaylist(context),
                       tooltip: 'Remove from playlist',
                     ),
@@ -182,7 +202,9 @@ class SongTile extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          ok ? 'Removed "${song.title}" from playlist' : 'Could not remove song',
+          ok
+              ? 'Removed "${song.title}" from playlist'
+              : 'Could not remove song',
         ),
         backgroundColor: ok ? AppTheme.greenDark : Colors.red.shade700,
       ),

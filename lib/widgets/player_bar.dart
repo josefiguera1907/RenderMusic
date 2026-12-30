@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/player_provider.dart';
 import '../providers/auth_provider.dart';
@@ -87,7 +89,10 @@ class _PlayerBarState extends State<PlayerBar> {
                         : Center(
                             child: Text(
                               'No track playing',
-                              style: TextStyle(color: AppTheme.subtext, fontSize: 13),
+                              style: TextStyle(
+                                color: AppTheme.subtext,
+                                fontSize: 13,
+                              ),
                             ),
                           ),
                   ),
@@ -108,10 +113,7 @@ class _PlayerBarState extends State<PlayerBar> {
 
                   // Volume
                   if (!compact)
-                    Expanded(
-                      flex: 2,
-                      child: _VolumeControl(player: player),
-                    ),
+                    Expanded(flex: 2, child: _VolumeControl(player: player)),
                 ],
               ),
             );
@@ -200,8 +202,12 @@ class _SongOptionsMenu extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
 
     final sourceId = player.sourcePlaylistId;
-    final inSourcePlaylist = sourceId != null &&
-        (library.getCachedPlaylistSongs(sourceId)?.any((s) => s.id == song.id) ?? false);
+    final inSourcePlaylist =
+        sourceId != null &&
+        (library
+                .getCachedPlaylistSongs(sourceId)
+                ?.any((s) => s.id == song.id) ??
+            false);
 
     return PopupMenuButton<_PlayerSongOption>(
       icon: Icon(Icons.more_vert_rounded, color: AppTheme.subtext, size: 22),
@@ -317,7 +323,11 @@ class _PlayerControls extends StatelessWidget {
               const SizedBox(width: 8),
             ],
             IconButton(
-              icon: Icon(Icons.skip_previous_rounded, color: AppTheme.white, size: 28),
+              icon: Icon(
+                Icons.skip_previous_rounded,
+                color: AppTheme.white,
+                size: 28,
+              ),
               onPressed: () => player.previous(),
               tooltip: 'Previous',
             ),
@@ -341,7 +351,11 @@ class _PlayerControls extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             IconButton(
-              icon: Icon(Icons.skip_next_rounded, color: AppTheme.white, size: 28),
+              icon: Icon(
+                Icons.skip_next_rounded,
+                color: AppTheme.white,
+                size: 28,
+              ),
               onPressed: () => player.next(),
               tooltip: 'Next',
             ),
@@ -349,8 +363,12 @@ class _PlayerControls extends StatelessWidget {
               const SizedBox(width: 8),
               IconButton(
                 icon: Icon(
-                  repeatMode == PlayerRepeatMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                  color: repeatMode == PlayerRepeatMode.off ? AppTheme.subtext : AppTheme.green,
+                  repeatMode == PlayerRepeatMode.one
+                      ? Icons.repeat_one_rounded
+                      : Icons.repeat_rounded,
+                  color: repeatMode == PlayerRepeatMode.off
+                      ? AppTheme.subtext
+                      : AppTheme.green,
                   size: 20,
                 ),
                 onPressed: () => player.toggleRepeat(),
@@ -375,7 +393,8 @@ class _PlayerControls extends StatelessWidget {
                   onChanged: (value) {
                     if (duration != null) {
                       final pos = Duration(
-                        milliseconds: (value * duration!.inMilliseconds).round(),
+                        milliseconds: (value * duration!.inMilliseconds)
+                            .round(),
                       );
                       player.seek(pos);
                     }

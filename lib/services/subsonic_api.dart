@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
 import '../models/server_config.dart';
 import '../models/song.dart';
 import '../models/album.dart';
@@ -37,11 +39,17 @@ class SubsonicApi {
     return [];
   }
 
-  Future<Map<String, dynamic>> _get(String endpoint, [Map<String, String>? extraParams]) async {
+  Future<Map<String, dynamic>> _get(
+    String endpoint, [
+    Map<String, String>? extraParams,
+  ]) async {
     return _getRaw(endpoint, extraParams?.entries.toList() ?? const []);
   }
 
-  Future<Map<String, dynamic>> _getRaw(String endpoint, List<MapEntry<String, String>> extraParams) async {
+  Future<Map<String, dynamic>> _getRaw(
+    String endpoint,
+    List<MapEntry<String, String>> extraParams,
+  ) async {
     final auth = _getAuthParams();
     final buffer = StringBuffer('$_baseUrl/rest/$endpoint?$auth');
     for (final entry in extraParams) {
@@ -55,7 +63,8 @@ class SubsonicApi {
     }
     final data = json.decode(response.body);
     if (data['subsonic-response']?['status'] == 'failed') {
-      final msg = data['subsonic-response']?['error']?['message'] ?? 'API Error';
+      final msg =
+          data['subsonic-response']?['error']?['message'] ?? 'API Error';
       debugPrint('[SubsonicAPI] ERROR $endpoint: $msg');
       throw Exception(msg);
     }
@@ -92,7 +101,11 @@ class SubsonicApi {
     return songList.map((s) => Song.fromJson(s)).toList();
   }
 
-  Future<List<Album>> getAlbumList({String type = 'recent', int size = 50, int offset = 0}) async {
+  Future<List<Album>> getAlbumList({
+    String type = 'recent',
+    int size = 50,
+    int offset = 0,
+  }) async {
     final data = await _get('getAlbumList2', {
       'type': type,
       'size': size.toString(),
@@ -158,7 +171,12 @@ class SubsonicApi {
     return entryList.map((s) => Song.fromJson(s)).toList();
   }
 
-  Future<List<Song>> search(String query, {int artistCount = 10, int albumCount = 10, int songCount = 20}) async {
+  Future<List<Song>> search(
+    String query, {
+    int artistCount = 10,
+    int albumCount = 10,
+    int songCount = 20,
+  }) async {
     final data = await _get('search3', {
       'query': query,
       'artistCount': artistCount.toString(),
@@ -235,16 +253,11 @@ class SubsonicApi {
   }
 
   Future<void> scrobble(String songId, {bool submission = true}) async {
-    await _get('scrobble', {
-      'id': songId,
-      'submission': submission.toString(),
-    });
+    await _get('scrobble', {'id': songId, 'submission': submission.toString()});
   }
 
   Future<void> startScan({bool fullScan = false}) async {
-    await _getRaw('startScan', [
-      if (fullScan) MapEntry('fullScan', 'true'),
-    ]);
+    await _getRaw('startScan', [if (fullScan) MapEntry('fullScan', 'true')]);
   }
 
   Future<Map<String, dynamic>> getScanStatus() async {

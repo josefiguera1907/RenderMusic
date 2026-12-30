@@ -1,7 +1,9 @@
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/player_provider.dart';
@@ -23,8 +25,11 @@ import 'widgets/player_bar.dart';
 
 void _configureServices(BuildContext context, AuthProvider auth) {
   final salt = DateTime.now().millisecondsSinceEpoch.toRadixString(16);
-  final token = md5.convert(utf8.encode(auth.config!.password + salt)).toString();
-  final authParams = 'u=${auth.config!.username}&t=$token&s=$salt&v=1.16.1&c=RenderMusic&f=json';
+  final token = md5
+      .convert(utf8.encode(auth.config!.password + salt))
+      .toString();
+  final authParams =
+      'u=${auth.config!.username}&t=$token&s=$salt&v=1.16.1&c=RenderMusic&f=json';
   context.read<PlayerProvider>().configurePlayer(
     baseUrl: auth.config!.url,
     authParams: authParams,
@@ -193,7 +198,11 @@ class _CurrentUserBadge extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             username,
-            style: TextStyle(color: AppTheme.white, fontSize: 13, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: AppTheme.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),

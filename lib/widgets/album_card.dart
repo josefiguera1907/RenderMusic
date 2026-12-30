@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../models/album.dart';
 import '../providers/auth_provider.dart';
@@ -8,11 +9,7 @@ class AlbumCard extends StatelessWidget {
   final Album album;
   final VoidCallback? onTap;
 
-  const AlbumCard({
-    super.key,
-    required this.album,
-    this.onTap,
-  });
+  const AlbumCard({super.key, required this.album, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +25,7 @@ class AlbumCard extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.circular(8),
             hoverColor: AppTheme.hover,
-              child: Padding(
+            child: Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

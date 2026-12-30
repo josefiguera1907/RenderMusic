@@ -1,9 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 
-enum SidebarSection { home, library, albums, artists, playlists, search, settings }
+enum SidebarSection {
+  home,
+  library,
+  albums,
+  artists,
+  playlists,
+  search,
+  settings,
+}
 
 class Sidebar extends StatelessWidget {
   final SidebarSection currentSection;
@@ -173,7 +182,9 @@ class _NavItem extends StatelessWidget {
                   style: TextStyle(
                     color: isSelected ? AppTheme.white : AppTheme.subtext,
                     fontSize: 14,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                   ),
                 ),
               ],

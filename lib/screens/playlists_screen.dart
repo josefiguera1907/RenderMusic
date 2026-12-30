@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/library_provider.dart';
 import '../providers/auth_provider.dart';
@@ -35,7 +36,8 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   void initState() {
     super.initState();
     _keyHandler = (KeyEvent event) {
-      if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.escape) {
+      if (event is KeyDownEvent &&
+          event.logicalKey == LogicalKeyboardKey.escape) {
         if (_searchFocusNode.hasFocus) return false;
         if (_selectedPlaylist != null) {
           setState(() {
@@ -118,12 +120,16 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                   const SizedBox(height: 8),
                   Expanded(
                     child: (() {
-                      final playlists =
-                          _filterPlaylists(library.playlists, auth.config?.username);
+                      final playlists = _filterPlaylists(
+                        library.playlists,
+                        auth.config?.username,
+                      );
                       if (playlists.isEmpty) {
                         return Center(
                           child: Text(
-                            library.playlists.isEmpty ? 'No playlists' : 'No playlists match',
+                            library.playlists.isEmpty
+                                ? 'No playlists'
+                                : 'No playlists match',
                             style: TextStyle(color: AppTheme.subtext),
                           ),
                         );
@@ -132,43 +138,50 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                         itemCount: playlists.length,
                         itemBuilder: (context, index) {
                           final playlist = playlists[index];
-                              final isSelected = _selectedPlaylist?.id == playlist.id;
-                              return ListTile(
-                                selected: isSelected,
-                                selectedTileColor: AppTheme.hover,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                leading: PlaylistCover(
-                                  playlistId: playlist.id,
-                                  coverArtId: playlist.coverArtId,
-                                  size: 40,
-                                ),
-                                title: Text(
-                                  playlist.name,
-                                  style: TextStyle(
-                                    color: AppTheme.white,
-                                    fontSize: 14,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  '${playlist.songCount ?? 0} songs',
-                                  style: TextStyle(color: AppTheme.subtext, fontSize: 12),
-                                ),
-                                trailing: _canManage(auth, playlist)
-                                    ? IconButton(
-                                        icon: Icon(
-                                          Icons.edit_rounded,
-                                          color: AppTheme.subtext,
-                                          size: 18,
-                                        ),
-                                        tooltip: 'Edit playlist',
-                                        onPressed: () => _editPlaylist(library, playlist),
-                                      )
-                                    : null,
-                                onTap: () => _selectPlaylist(library, playlist),
-                              );
-                            },
+                          final isSelected =
+                              _selectedPlaylist?.id == playlist.id;
+                          return ListTile(
+                            selected: isSelected,
+                            selectedTileColor: AppTheme.hover,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            leading: PlaylistCover(
+                              playlistId: playlist.id,
+                              coverArtId: playlist.coverArtId,
+                              size: 40,
+                            ),
+                            title: Text(
+                              playlist.name,
+                              style: TextStyle(
+                                color: AppTheme.white,
+                                fontSize: 14,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              '${playlist.songCount ?? 0} songs',
+                              style: TextStyle(
+                                color: AppTheme.subtext,
+                                fontSize: 12,
+                              ),
+                            ),
+                            trailing: _canManage(auth, playlist)
+                                ? IconButton(
+                                    icon: Icon(
+                                      Icons.edit_rounded,
+                                      color: AppTheme.subtext,
+                                      size: 18,
+                                    ),
+                                    tooltip: 'Edit playlist',
+                                    onPressed: () =>
+                                        _editPlaylist(library, playlist),
+                                  )
+                                : null,
+                            onTap: () => _selectPlaylist(library, playlist),
                           );
+                        },
+                      );
                     }()),
                   ),
                 ],
@@ -215,11 +228,16 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                     ),
                                   ),
                                   const SizedBox(width: 8),
-                                  _VisibilityBadge(isPublic: _selectedPlaylist!.isPublic ?? true),
+                                  _VisibilityBadge(
+                                    isPublic:
+                                        _selectedPlaylist!.isPublic ?? true,
+                                  ),
                                   if (_selectedPlaylist!.owner != null &&
                                       _selectedPlaylist!.owner!.isNotEmpty) ...[
                                     const SizedBox(width: 8),
-                                    _OwnerBadge(owner: _selectedPlaylist!.owner!),
+                                    _OwnerBadge(
+                                      owner: _selectedPlaylist!.owner!,
+                                    ),
                                   ],
                                 ],
                               ),
@@ -228,7 +246,10 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                   padding: const EdgeInsets.only(top: 4),
                                   child: Text(
                                     _selectedPlaylist!.comment!,
-                                    style: TextStyle(color: AppTheme.subtext, fontSize: 13),
+                                    style: TextStyle(
+                                      color: AppTheme.subtext,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
                               const SizedBox(height: 16),
@@ -247,27 +268,40 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                   ElevatedButton.icon(
                                     onPressed: displayedSongs.isNotEmpty
                                         ? () {
-                                            context.read<PlayerProvider>().playSong(
-                                              displayedSongs.first,
-                                              queue: displayedSongs,
-                                              index: 0,
-                                              sourcePlaylistId: _selectedPlaylist?.id,
-                                              sourcePlaylistName: _selectedPlaylist?.name,
-                                            );
+                                            context
+                                                .read<PlayerProvider>()
+                                                .playSong(
+                                                  displayedSongs.first,
+                                                  queue: displayedSongs,
+                                                  index: 0,
+                                                  sourcePlaylistId:
+                                                      _selectedPlaylist?.id,
+                                                  sourcePlaylistName:
+                                                      _selectedPlaylist?.name,
+                                                );
                                           }
                                         : null,
-                                    icon: Icon(Icons.play_arrow_rounded, size: 20),
+                                    icon: Icon(
+                                      Icons.play_arrow_rounded,
+                                      size: 20,
+                                    ),
                                     label: Text('Play'),
                                   ),
                                   const SizedBox(width: 12),
                                   Text(
                                     '${displayedSongs.length} songs',
-                                    style: TextStyle(color: AppTheme.subtext, fontSize: 13),
+                                    style: TextStyle(
+                                      color: AppTheme.subtext,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                   const Spacer(),
                                   if (_canManage(auth, _selectedPlaylist!)) ...[
                                     OutlinedButton.icon(
-                                      onPressed: () => _editPlaylist(library, _selectedPlaylist!),
+                                      onPressed: () => _editPlaylist(
+                                        library,
+                                        _selectedPlaylist!,
+                                      ),
                                       icon: Icon(Icons.edit_rounded, size: 18),
                                       label: Text('Edit'),
                                       style: OutlinedButton.styleFrom(
@@ -277,8 +311,12 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                     ),
                                     const SizedBox(width: 8),
                                     OutlinedButton.icon(
-                                      onPressed: () => _confirmDelete(_selectedPlaylist!),
-                                      icon: Icon(Icons.delete_outline_rounded, size: 18),
+                                      onPressed: () =>
+                                          _confirmDelete(_selectedPlaylist!),
+                                      icon: Icon(
+                                        Icons.delete_outline_rounded,
+                                        size: 18,
+                                      ),
                                       label: Text('Delete'),
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: Colors.red,
@@ -294,7 +332,11 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                         Divider(color: AppTheme.card, height: 1),
                         Expanded(
                           child: _loadingSongs
-                              ? Center(child: CircularProgressIndicator(color: AppTheme.green))
+                              ? Center(
+                                  child: CircularProgressIndicator(
+                                    color: AppTheme.green,
+                                  ),
+                                )
                               : ListView.builder(
                                   itemCount: displayedSongs.length,
                                   itemBuilder: (context, index) {
@@ -304,7 +346,8 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                       playlist: displayedSongs,
                                       showAlbum: true,
                                       playlistSourceId: _selectedPlaylist?.id,
-                                      playlistSourceName: _selectedPlaylist?.name,
+                                      playlistSourceName:
+                                          _selectedPlaylist?.name,
                                     );
                                   },
                                 ),
@@ -345,9 +388,13 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   void _addFilter(String value) {
     final trimmed = value.trim();
     if (trimmed.isNotEmpty &&
-        !_filters.any((f) => f.kind == _PlaylistFilterKind.text && f.value == trimmed)) {
+        !_filters.any(
+          (f) => f.kind == _PlaylistFilterKind.text && f.value == trimmed,
+        )) {
       setState(() {
-        _filters.add(_PlaylistFilter(kind: _PlaylistFilterKind.text, value: trimmed));
+        _filters.add(
+          _PlaylistFilter(kind: _PlaylistFilterKind.text, value: trimmed),
+        );
       });
     }
     _searchController.clear();
@@ -361,7 +408,10 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   void _addOwnFilter() {
     if (_filters.any((f) => f.kind == _PlaylistFilterKind.own)) return;
     setState(() {
-      _filters.insert(0, const _PlaylistFilter(kind: _PlaylistFilterKind.own, value: ''));
+      _filters.insert(
+        0,
+        const _PlaylistFilter(kind: _PlaylistFilterKind.own, value: ''),
+      );
     });
   }
 
@@ -381,11 +431,19 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 2, right: 4),
-            child: Icon(Icons.search_rounded, color: AppTheme.subtext, size: 16),
+            child: Icon(
+              Icons.search_rounded,
+              color: AppTheme.subtext,
+              size: 16,
+            ),
           ),
           if (!hasOwn)
             IconButton(
-              icon: Icon(Icons.person_add_rounded, color: AppTheme.white, size: 16),
+              icon: Icon(
+                Icons.person_add_rounded,
+                color: AppTheme.white,
+                size: 16,
+              ),
               tooltip: 'Filter my playlists',
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.zero,
@@ -398,15 +456,18 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                for (final filter in _filters) _buildFilterChip(filter, username),
+                for (final filter in _filters)
+                  _buildFilterChip(filter, username),
                 LayoutBuilder(
                   builder: (context, constraints) {
                     final maxWidth = constraints.hasBoundedWidth
                         ? constraints.maxWidth
                         : inputWidth;
                     final chipWidth = maxWidth.clamp(120.0, inputWidth);
-                    final fieldWidth =
-                        (chipWidth - 20 - 14 - 4).clamp(40.0, 400.0);
+                    final fieldWidth = (chipWidth - 20 - 14 - 4).clamp(
+                      40.0,
+                      400.0,
+                    );
                     return SizedBox(
                       height: 28,
                       child: Container(
@@ -418,18 +479,28 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(Icons.add_rounded, color: AppTheme.subtext, size: 14),
+                            Icon(
+                              Icons.add_rounded,
+                              color: AppTheme.subtext,
+                              size: 14,
+                            ),
                             const SizedBox(width: 4),
                             SizedBox(
                               width: fieldWidth,
                               child: TextField(
                                 controller: _searchController,
                                 focusNode: _searchFocusNode,
-                                style: TextStyle(color: AppTheme.white, fontSize: 12),
+                                style: TextStyle(
+                                  color: AppTheme.white,
+                                  fontSize: 12,
+                                ),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: 'Add filter...',
-                                  hintStyle: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                                  hintStyle: TextStyle(
+                                    color: AppTheme.subtext,
+                                    fontSize: 12,
+                                  ),
                                   border: InputBorder.none,
                                   contentPadding: EdgeInsets.zero,
                                 ),
@@ -486,7 +557,11 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
             borderRadius: BorderRadius.circular(500),
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: Icon(Icons.close_rounded, color: AppTheme.subtext, size: 12),
+              child: Icon(
+                Icons.close_rounded,
+                color: AppTheme.subtext,
+                size: 12,
+              ),
             ),
           ),
         ],
@@ -513,12 +588,18 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       builder: (dialogContext) => const PlaylistFormDialog(),
     );
     if (result == null || result.name.isEmpty || !mounted) return;
-    final ok = await context
-        .read<LibraryProvider>()
-        .createPlaylistWithCover(result.name, coverBytes: result.coverBytes, isPublic: result.isPublic);
+    final ok = await context.read<LibraryProvider>().createPlaylistWithCover(
+      result.name,
+      coverBytes: result.coverBytes,
+      isPublic: result.isPublic,
+    );
     messenger.showSnackBar(
       SnackBar(
-        content: Text(ok ? 'Playlist "${result.name}" created' : 'Could not create playlist'),
+        content: Text(
+          ok
+              ? 'Playlist "${result.name}" created'
+              : 'Could not create playlist',
+        ),
         backgroundColor: ok ? AppTheme.greenDark : Colors.red.shade700,
       ),
     );
@@ -553,7 +634,10 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     }
     final currentPublic = playlist.isPublic ?? true;
     if (result.isPublic != currentPublic) {
-      final visOk = await library.updatePlaylistPublic(playlist.id, result.isPublic);
+      final visOk = await library.updatePlaylistPublic(
+        playlist.id,
+        result.isPublic,
+      );
       if (!visOk) ok = false;
       if (visOk && _selectedPlaylist?.id == playlist.id) {
         setState(() {
@@ -598,7 +682,9 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
 
   Future<void> _deletePlaylist(Playlist playlist) async {
     final messenger = ScaffoldMessenger.of(context);
-    final ok = await context.read<LibraryProvider>().deletePlaylist(playlist.id);
+    final ok = await context.read<LibraryProvider>().deletePlaylist(
+      playlist.id,
+    );
     if (!mounted) return;
     if (_selectedPlaylist?.id == playlist.id) {
       setState(() {
@@ -608,7 +694,11 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     }
     messenger.showSnackBar(
       SnackBar(
-        content: Text(ok ? 'Playlist "${playlist.name}" deleted' : 'Could not delete playlist'),
+        content: Text(
+          ok
+              ? 'Playlist "${playlist.name}" deleted'
+              : 'Could not delete playlist',
+        ),
         backgroundColor: ok ? AppTheme.greenDark : Colors.red.shade700,
       ),
     );
@@ -666,15 +756,15 @@ class _OwnerBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.person_rounded,
-            color: AppTheme.white,
-            size: 12,
-          ),
+          Icon(Icons.person_rounded, color: AppTheme.white, size: 12),
           const SizedBox(width: 4),
           Text(
             owner,
-            style: TextStyle(color: AppTheme.white, fontSize: 11, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: AppTheme.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),
@@ -705,7 +795,11 @@ class _VisibilityBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             isPublic ? 'Public' : 'Private',
-            style: TextStyle(color: AppTheme.white, fontSize: 11, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              color: AppTheme.white,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ],
       ),

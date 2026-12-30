@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/library_provider.dart';
 import '../providers/player_provider.dart';
@@ -33,7 +34,9 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
   }
 
   Future<void> _loadSongs() async {
-    final songs = await context.read<LibraryProvider>().getAlbumSongs(widget.album.id);
+    final songs = await context.read<LibraryProvider>().getAlbumSongs(
+      widget.album.id,
+    );
     if (mounted) {
       setState(() {
         _songs = songs;
@@ -55,13 +58,21 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
 
   void _playAll() {
     if (_songs.isEmpty) return;
-    context.read<PlayerProvider>().playSong(_songs.first, queue: _songs, index: 0);
+    context.read<PlayerProvider>().playSong(
+      _songs.first,
+      queue: _songs,
+      index: 0,
+    );
   }
 
   void _playShuffled() {
     if (_songs.isEmpty) return;
     final shuffled = List<Song>.from(_songs)..shuffle();
-    context.read<PlayerProvider>().playSong(shuffled.first, queue: shuffled, index: 0);
+    context.read<PlayerProvider>().playSong(
+      shuffled.first,
+      queue: shuffled,
+      index: 0,
+    );
   }
 
   @override
@@ -94,9 +105,15 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
           children: [
             Icon(Icons.music_off_rounded, color: AppTheme.subtext, size: 64),
             const SizedBox(height: 16),
-            Text('No songs found', style: TextStyle(color: AppTheme.white, fontSize: 18)),
+            Text(
+              'No songs found',
+              style: TextStyle(color: AppTheme.white, fontSize: 18),
+            ),
             const SizedBox(height: 8),
-            Text('This album has no songs', style: TextStyle(color: AppTheme.subtext, fontSize: 13)),
+            Text(
+              'This album has no songs',
+              style: TextStyle(color: AppTheme.subtext, fontSize: 13),
+            ),
           ],
         ),
       );
@@ -160,7 +177,14 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('ALBUM', style: TextStyle(color: AppTheme.subtext, fontSize: 11, letterSpacing: 1.5)),
+              Text(
+                'ALBUM',
+                style: TextStyle(
+                  color: AppTheme.subtext,
+                  fontSize: 11,
+                  letterSpacing: 1.5,
+                ),
+              ),
               const SizedBox(height: 8),
               Text(
                 widget.album.name,
@@ -173,7 +197,10 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                [widget.album.artist, widget.album.year?.toString()].whereType<String>().join(' • '),
+                [
+                  widget.album.artist,
+                  widget.album.year?.toString(),
+                ].whereType<String>().join(' • '),
                 style: TextStyle(color: AppTheme.light, fontSize: 14),
               ),
               const SizedBox(height: 4),
@@ -215,14 +242,47 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          SizedBox(width: 40, child: Text('#', style: TextStyle(color: AppTheme.subtext, fontSize: 12))),
+          SizedBox(
+            width: 40,
+            child: Text(
+              '#',
+              style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+            ),
+          ),
           const SizedBox(width: 8),
           const SizedBox(width: 48),
           const SizedBox(width: 12),
-          Expanded(flex: 4, child: Text('TITLE', style: TextStyle(color: AppTheme.subtext, fontSize: 11, letterSpacing: 1))),
-          Expanded(flex: 3, child: Text('ARTIST', style: TextStyle(color: AppTheme.subtext, fontSize: 11, letterSpacing: 1))),
+          Expanded(
+            flex: 4,
+            child: Text(
+              'TITLE',
+              style: TextStyle(
+                color: AppTheme.subtext,
+                fontSize: 11,
+                letterSpacing: 1,
+              ),
+            ),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(
+              'ARTIST',
+              style: TextStyle(
+                color: AppTheme.subtext,
+                fontSize: 11,
+                letterSpacing: 1,
+              ),
+            ),
+          ),
           const SizedBox(width: 12),
-          Text('TIME', style: TextStyle(color: AppTheme.subtext, fontSize: 11, letterSpacing: 1)),
+          Text(
+            'TIME',
+            style: TextStyle(
+              color: AppTheme.subtext,
+              fontSize: 11,
+              letterSpacing: 1,
+            ),
+          ),
           const SizedBox(width: 40),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../models/server_config.dart';
@@ -12,7 +13,9 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _urlController = TextEditingController(text: 'http://192.168.0.182:4533');
+  final _urlController = TextEditingController(
+    text: 'http://192.168.0.182:4533',
+  );
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
@@ -97,7 +100,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 controller: _usernameController,
                 decoration: InputDecoration(
                   labelText: 'Username',
-                  prefixIcon: Icon(Icons.person_rounded, color: AppTheme.subtext),
+                  prefixIcon: Icon(
+                    Icons.person_rounded,
+                    color: AppTheme.subtext,
+                  ),
                 ),
                 onSubmitted: (_) => _connect(),
               ),
@@ -111,10 +117,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   prefixIcon: Icon(Icons.lock_rounded, color: AppTheme.subtext),
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                      _obscurePassword
+                          ? Icons.visibility_off
+                          : Icons.visibility,
                       color: AppTheme.subtext,
                     ),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
                   ),
                 ),
                 obscureText: _obscurePassword,
@@ -130,7 +139,10 @@ class _LoginScreenState extends State<LoginScreen> {
                       padding: const EdgeInsets.only(bottom: 16),
                       child: Text(
                         auth.error!,
-                        style: TextStyle(color: Colors.red.shade400, fontSize: 13),
+                        style: TextStyle(
+                          color: Colors.red.shade400,
+                          fontSize: 13,
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     );

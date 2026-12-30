@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/library_provider.dart';
 import '../widgets/song_tile.dart';
@@ -32,9 +33,7 @@ class LibraryScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             // Content
-            Expanded(
-              child: _buildContent(library),
-            ),
+            Expanded(child: _buildContent(library)),
           ],
         );
       },
@@ -46,15 +45,17 @@ class LibraryScreen extends StatelessWidget {
 
     if (songs.isEmpty) {
       if (library.allSongsLoading) {
-        return Center(
-          child: CircularProgressIndicator(color: AppTheme.white),
-        );
+        return Center(child: CircularProgressIndicator(color: AppTheme.white));
       }
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.library_music_rounded, color: AppTheme.subtext, size: 64),
+            Icon(
+              Icons.library_music_rounded,
+              color: AppTheme.subtext,
+              size: 64,
+            ),
             const SizedBox(height: 16),
             Text(
               'No songs found',
@@ -77,14 +78,47 @@ class LibraryScreen extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
           child: Row(
             children: [
-              SizedBox(width: 40, child: Text('#', style: TextStyle(color: AppTheme.subtext, fontSize: 12))),
+              SizedBox(
+                width: 40,
+                child: Text(
+                  '#',
+                  style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                ),
+              ),
               const SizedBox(width: 8),
               SizedBox(width: 48),
               const SizedBox(width: 12),
-              Expanded(flex: 4, child: Text('TITLE', style: TextStyle(color: AppTheme.subtext, fontSize: 11, letterSpacing: 1))),
-              Expanded(flex: 3, child: Text('ALBUM', style: TextStyle(color: AppTheme.subtext, fontSize: 11, letterSpacing: 1))),
+              Expanded(
+                flex: 4,
+                child: Text(
+                  'TITLE',
+                  style: TextStyle(
+                    color: AppTheme.subtext,
+                    fontSize: 11,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Text(
+                  'ALBUM',
+                  style: TextStyle(
+                    color: AppTheme.subtext,
+                    fontSize: 11,
+                    letterSpacing: 1,
+                  ),
+                ),
+              ),
               const SizedBox(width: 12),
-              Text('TIME', style: TextStyle(color: AppTheme.subtext, fontSize: 11, letterSpacing: 1)),
+              Text(
+                'TIME',
+                style: TextStyle(
+                  color: AppTheme.subtext,
+                  fontSize: 11,
+                  letterSpacing: 1,
+                ),
+              ),
               const SizedBox(width: 40),
             ],
           ),

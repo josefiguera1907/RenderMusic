@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/library_provider.dart';
 import '../providers/player_provider.dart';
@@ -18,7 +19,8 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<LibraryProvider>(
       builder: (context, library, _) {
-        final hasData = library.randomSongs.isNotEmpty ||
+        final hasData =
+            library.randomSongs.isNotEmpty ||
             library.recentAlbums.isNotEmpty ||
             library.newestAlbums.isNotEmpty ||
             library.starredSongs.isNotEmpty;
@@ -29,21 +31,34 @@ class HomeScreen extends StatelessWidget {
             if (library.error != null)
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 10,
+                ),
                 color: Colors.orange.withAlpha(30),
                 child: Row(
                   children: [
-                    Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 18),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.orange,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Some data could not be loaded. Check console for details.',
-                        style: TextStyle(color: Colors.orange.shade300, fontSize: 12),
+                        style: TextStyle(
+                          color: Colors.orange.shade300,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                     TextButton(
                       onPressed: () => library.refresh(),
-                      child: Text('Retry', style: TextStyle(color: Colors.orange)),
+                      child: Text(
+                        'Retry',
+                        style: TextStyle(color: Colors.orange),
+                      ),
                     ),
                   ],
                 ),
@@ -51,15 +66,19 @@ class HomeScreen extends StatelessWidget {
 
             // Loading bar
             if (library.isLoading)
-              const LinearProgressIndicator(backgroundColor: Colors.transparent),
+              const LinearProgressIndicator(
+                backgroundColor: Colors.transparent,
+              ),
 
             // Content
             Expanded(
               child: hasData
                   ? _buildContent(context, library)
                   : library.isLoading
-                      ? Center(child: CircularProgressIndicator(color: AppTheme.green))
-                      : _buildEmptyState(context, library),
+                  ? Center(
+                      child: CircularProgressIndicator(color: AppTheme.green),
+                    )
+                  : _buildEmptyState(context, library),
             ),
           ],
         );
@@ -76,7 +95,11 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Your library is empty',
-            style: TextStyle(color: AppTheme.white, fontSize: 20, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              color: AppTheme.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -162,7 +185,10 @@ class HomeScreen extends StatelessWidget {
           if (library.mostPlayedAlbums.isNotEmpty) ...[
             _SectionTitle(title: 'Most Played'),
             const SizedBox(height: 8),
-            _AlbumGrid(albums: library.mostPlayedAlbums, onAlbumTap: onAlbumTap),
+            _AlbumGrid(
+              albums: library.mostPlayedAlbums,
+              onAlbumTap: onAlbumTap,
+            ),
             const SizedBox(height: 32),
           ],
 
@@ -285,7 +311,9 @@ class _QuickPlayCard extends StatelessWidget {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              Image.network(coverUrl, fit: BoxFit.cover,
+                              Image.network(
+                                coverUrl,
+                                fit: BoxFit.cover,
                                 errorBuilder: (a, b, c) => Icon(
                                   Icons.music_note_rounded,
                                   color: AppTheme.subtext,
@@ -308,20 +336,32 @@ class _QuickPlayCard extends StatelessWidget {
                                       ),
                                     ],
                                   ),
-                                  child: Icon(Icons.play_arrow_rounded, color: AppTheme.black, size: 20),
+                                  child: Icon(
+                                    Icons.play_arrow_rounded,
+                                    color: AppTheme.black,
+                                    size: 20,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                         )
                       : Center(
-                          child: Icon(Icons.music_note_rounded, color: AppTheme.subtext, size: 40),
+                          child: Icon(
+                            Icons.music_note_rounded,
+                            color: AppTheme.subtext,
+                            size: 40,
+                          ),
                         ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   song.title,
-                  style: TextStyle(color: AppTheme.white, fontSize: 13, fontWeight: FontWeight.w500),
+                  style: TextStyle(
+                    color: AppTheme.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

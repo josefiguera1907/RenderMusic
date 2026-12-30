@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
 import '../theme/app_theme.dart';
 
 class PlaylistFormResult {
@@ -57,7 +59,8 @@ class _PlaylistFormDialogState extends State<PlaylistFormDialog> {
     super.dispose();
   }
 
-  bool get _hasImage => !_removeCover && (_coverBytes != null || _coverPath != null);
+  bool get _hasImage =>
+      !_removeCover && (_coverBytes != null || _coverPath != null);
 
   Future<void> _pickImage() async {
     final file = await FilePicker.pickFile(type: FileType.image);
@@ -153,7 +156,9 @@ class _PlaylistFormDialogState extends State<PlaylistFormDialog> {
               children: [
                 TextButton.icon(
                   icon: Icon(
-                    _hasImage ? Icons.edit_rounded : Icons.add_photo_alternate_rounded,
+                    _hasImage
+                        ? Icons.edit_rounded
+                        : Icons.add_photo_alternate_rounded,
                     color: AppTheme.green,
                     size: 18,
                   ),
@@ -170,7 +175,10 @@ class _PlaylistFormDialogState extends State<PlaylistFormDialog> {
                       color: AppTheme.subtext,
                       size: 18,
                     ),
-                    label: Text('Remove', style: TextStyle(color: AppTheme.subtext)),
+                    label: Text(
+                      'Remove',
+                      style: TextStyle(color: AppTheme.subtext),
+                    ),
                     onPressed: () => setState(() {
                       _removeCover = true;
                       _coverBytes = null;

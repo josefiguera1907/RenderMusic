@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../providers/library_provider.dart';
 import '../widgets/artist_card.dart';
@@ -44,9 +45,19 @@ class ArtistsScreen extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.person_rounded, color: AppTheme.subtext, size: 64),
+                          Icon(
+                            Icons.person_rounded,
+                            color: AppTheme.subtext,
+                            size: 64,
+                          ),
                           const SizedBox(height: 16),
-                          Text('No artists found', style: TextStyle(color: AppTheme.white, fontSize: 18)),
+                          Text(
+                            'No artists found',
+                            style: TextStyle(
+                              color: AppTheme.white,
+                              fontSize: 18,
+                            ),
+                          ),
                         ],
                       ),
                     )
@@ -54,16 +65,19 @@ class ArtistsScreen extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 24),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final crossAxisCount = (constraints.maxWidth / 180).floor().clamp(3, 8);
+                          final crossAxisCount = (constraints.maxWidth / 180)
+                              .floor()
+                              .clamp(3, 8);
                           return GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: crossAxisCount,
-                              childAspectRatio: 0.95,
-                              crossAxisSpacing: 16,
-                              mainAxisSpacing: 16,
-                            ),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: crossAxisCount,
+                                  childAspectRatio: 0.95,
+                                  crossAxisSpacing: 16,
+                                  mainAxisSpacing: 16,
+                                ),
                             itemCount: library.artists.length,
                             itemBuilder: (context, index) {
                               final artist = library.artists[index];

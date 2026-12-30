@@ -1,5 +1,7 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
 import '../models/song.dart';
 import '../models/album.dart';
 import '../models/artist.dart';
@@ -101,7 +103,10 @@ class LibraryProvider extends ChangeNotifier {
       }
 
       try {
-        _mostPlayedAlbums = await _api!.getAlbumList(type: 'frequent', size: 20);
+        _mostPlayedAlbums = await _api!.getAlbumList(
+          type: 'frequent',
+          size: 20,
+        );
       } catch (e) {
         errors.add('most played: $e');
       }
@@ -152,9 +157,13 @@ class LibraryProvider extends ChangeNotifier {
       final result = <Song>[];
       const chunkSize = 10;
       for (var i = 0; i < albums.length; i += chunkSize) {
-        final end = i + chunkSize > albums.length ? albums.length : i + chunkSize;
+        final end = i + chunkSize > albums.length
+            ? albums.length
+            : i + chunkSize;
         final chunk = albums.sublist(i, end);
-        final songLists = await Future.wait(chunk.map((a) => getAlbumSongs(a.id)));
+        final songLists = await Future.wait(
+          chunk.map((a) => getAlbumSongs(a.id)),
+        );
         for (final songs in songLists) {
           result.addAll(songs);
         }
@@ -208,7 +217,10 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
-  Future<List<Song>> getPlaylistSongs(String playlistId, {bool forceReload = false}) async {
+  Future<List<Song>> getPlaylistSongs(
+    String playlistId, {
+    bool forceReload = false,
+  }) async {
     if (!forceReload && _playlistSongsCache.containsKey(playlistId)) {
       return _playlistSongsCache[playlistId]!;
     }
@@ -409,10 +421,12 @@ class LibraryProvider extends ChangeNotifier {
         return false;
       }
       debugPrint(
-          '[LibraryProvider] Scan finished. fullScan=$fullScan type=${_lastScanType ?? 'unknown'}');
+        '[LibraryProvider] Scan finished. fullScan=$fullScan type=${_lastScanType ?? 'unknown'}',
+      );
       if (fullScan && _lastScanType != null && _lastScanType != 'full') {
         debugPrint(
-            '[LibraryProvider] WARN: requested full scan but server reported type=$_lastScanType');
+          '[LibraryProvider] WARN: requested full scan but server reported type=$_lastScanType',
+        );
       }
       _clearCaches();
       await loadAll();
@@ -440,7 +454,10 @@ class LibraryProvider extends ChangeNotifier {
         scanning = false;
       }
       final scanType = status['scanType']?.toString();
-      return (scanning, (scanType == null || scanType.isEmpty) ? null : scanType);
+      return (
+        scanning,
+        (scanType == null || scanType.isEmpty) ? null : scanType,
+      );
     } catch (_) {
       return (null, null);
     }
@@ -473,7 +490,8 @@ class LibraryProvider extends ChangeNotifier {
       if (scanType != null) lastScanType = scanType;
       if (scanning == true) {
         sawScanning = true;
-      } else if (sawScanning || stopwatch.elapsed > const Duration(seconds: 5)) {
+      } else if (sawScanning ||
+          stopwatch.elapsed > const Duration(seconds: 5)) {
         _lastScanType = lastScanType;
         return true;
       }

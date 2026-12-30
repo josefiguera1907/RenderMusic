@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
 import '../models/song.dart';
 import '../services/audio_player_service.dart';
 
@@ -49,7 +51,8 @@ class PlayerProvider extends ChangeNotifier {
     _completionSub = _service.player.stream.completed.listen((completed) {
       if (!completed) return;
       debugPrint('[PlayerProvider] Track completed');
-      if (_service.repeatMode == PlayerRepeatMode.one && _service.currentIndex >= 0) {
+      if (_service.repeatMode == PlayerRepeatMode.one &&
+          _service.currentIndex >= 0) {
         playAtIndex(_service.currentIndex);
       } else {
         next();

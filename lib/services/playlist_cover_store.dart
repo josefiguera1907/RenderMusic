@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:path_provider/path_provider.dart';
 
 class PlaylistCoverStore {
@@ -8,7 +9,9 @@ class PlaylistCoverStore {
 
   Future<Directory> _dir() async {
     final base = await getApplicationSupportDirectory();
-    final dir = Directory('${base.path}${Platform.pathSeparator}playlist_covers');
+    final dir = Directory(
+      '${base.path}${Platform.pathSeparator}playlist_covers',
+    );
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
@@ -46,7 +49,10 @@ class PlaylistCoverStore {
     final result = <String, String>{};
     await for (final entity in dir.list()) {
       if (entity is File && entity.path.endsWith('.png')) {
-        final name = entity.uri.pathSegments.last.replaceAll(RegExp(r'\.png$'), '');
+        final name = entity.uri.pathSegments.last.replaceAll(
+          RegExp(r'\.png$'),
+          '',
+        );
         result[name] = entity.path;
       }
     }

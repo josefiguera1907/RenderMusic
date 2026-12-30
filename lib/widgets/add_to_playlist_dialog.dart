@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../theme/app_theme.dart';
 import '../models/song.dart';
 import '../providers/library_provider.dart';
@@ -34,7 +35,11 @@ Future<void> showAddToPlaylistDialog(BuildContext context, Song song) async {
                 itemBuilder: (context, index) {
                   final playlist = lib.playlists[index];
                   return ListTile(
-                    leading: Icon(Icons.queue_music_rounded, color: AppTheme.green, size: 20),
+                    leading: Icon(
+                      Icons.queue_music_rounded,
+                      color: AppTheme.green,
+                      size: 20,
+                    ),
                     title: Text(
                       playlist.name,
                       style: TextStyle(color: AppTheme.white, fontSize: 14),
@@ -45,7 +50,10 @@ Future<void> showAddToPlaylistDialog(BuildContext context, Song song) async {
                     ),
                     onTap: () async {
                       Navigator.pop(dialogContext);
-                      final ok = await library.addToPlaylist(playlist.id, song.id);
+                      final ok = await library.addToPlaylist(
+                        playlist.id,
+                        song.id,
+                      );
                       messenger.showSnackBar(
                         SnackBar(
                           content: Text(
@@ -53,7 +61,9 @@ Future<void> showAddToPlaylistDialog(BuildContext context, Song song) async {
                                 ? 'Added "${song.title}" to "${playlist.name}"'
                                 : 'Could not add song to playlist',
                           ),
-                          backgroundColor: ok ? AppTheme.greenDark : Colors.red.shade700,
+                          backgroundColor: ok
+                              ? AppTheme.greenDark
+                              : Colors.red.shade700,
                         ),
                       );
                     },
@@ -66,7 +76,10 @@ Future<void> showAddToPlaylistDialog(BuildContext context, Song song) async {
         actions: [
           TextButton.icon(
             icon: Icon(Icons.add_rounded, color: AppTheme.green),
-            label: Text('New playlist', style: TextStyle(color: AppTheme.green)),
+            label: Text(
+              'New playlist',
+              style: TextStyle(color: AppTheme.green),
+            ),
             onPressed: () {
               Navigator.pop(dialogContext);
               _promptAndCreatePlaylist(context, song, messenger);
@@ -102,7 +115,9 @@ Future<void> _promptAndCreatePlaylist(
   messenger.showSnackBar(
     SnackBar(
       content: Text(
-        ok ? 'Playlist "$name" created with "${song.title}"' : 'Could not create playlist',
+        ok
+            ? 'Playlist "$name" created with "${song.title}"'
+            : 'Could not create playlist',
       ),
       backgroundColor: ok ? AppTheme.greenDark : Colors.red.shade700,
     ),

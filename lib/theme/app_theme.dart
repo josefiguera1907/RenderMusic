@@ -46,21 +46,39 @@ class AppTheme {
         backgroundColor: _spotifyBlack,
         selectedIconTheme: IconThemeData(color: _spotifyWhite),
         unselectedIconTheme: IconThemeData(color: _spotifySubtext),
-        selectedLabelTextStyle: TextStyle(color: _spotifyWhite, fontWeight: FontWeight.bold),
+        selectedLabelTextStyle: TextStyle(
+          color: _spotifyWhite,
+          fontWeight: FontWeight.bold,
+        ),
         unselectedLabelTextStyle: TextStyle(color: _spotifySubtext),
       ),
       iconTheme: const IconThemeData(color: _spotifySubtext),
       textTheme: const TextTheme(
-        headlineLarge: TextStyle(color: _spotifyWhite, fontWeight: FontWeight.bold),
-        headlineMedium: TextStyle(color: _spotifyWhite, fontWeight: FontWeight.bold),
-        headlineSmall: TextStyle(color: _spotifyWhite, fontWeight: FontWeight.w600),
-        titleLarge: TextStyle(color: _spotifyWhite, fontWeight: FontWeight.w600),
+        headlineLarge: TextStyle(
+          color: _spotifyWhite,
+          fontWeight: FontWeight.bold,
+        ),
+        headlineMedium: TextStyle(
+          color: _spotifyWhite,
+          fontWeight: FontWeight.bold,
+        ),
+        headlineSmall: TextStyle(
+          color: _spotifyWhite,
+          fontWeight: FontWeight.w600,
+        ),
+        titleLarge: TextStyle(
+          color: _spotifyWhite,
+          fontWeight: FontWeight.w600,
+        ),
         titleMedium: TextStyle(color: _spotifyWhite),
         titleSmall: TextStyle(color: _spotifyWhite),
         bodyLarge: TextStyle(color: _spotifyWhite),
         bodyMedium: TextStyle(color: _spotifyLight),
         bodySmall: TextStyle(color: _spotifySubtext),
-        labelLarge: TextStyle(color: _spotifyWhite, fontWeight: FontWeight.w500),
+        labelLarge: TextStyle(
+          color: _spotifyWhite,
+          fontWeight: FontWeight.w500,
+        ),
         labelMedium: TextStyle(color: _spotifySubtext),
         labelSmall: TextStyle(color: _spotifySubtext),
       ),
@@ -88,21 +106,24 @@ class AppTheme {
           borderSide: const BorderSide(color: _spotifyWhite, width: 1),
         ),
         hintStyle: const TextStyle(color: _spotifySubtext),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: _spotifyGreen,
           foregroundColor: _spotifyWhite,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(500)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(500),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
           textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: _spotifyWhite,
-        ),
+        style: TextButton.styleFrom(foregroundColor: _spotifyWhite),
       ),
     );
   }
