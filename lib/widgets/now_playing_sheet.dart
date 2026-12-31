@@ -124,25 +124,27 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 720;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
       child: Row(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: AppTheme.black.withAlpha(140),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: Icon(
-                Icons.keyboard_arrow_down_rounded,
-                color: AppTheme.white,
-                size: 28,
+          if (!wide)
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.black.withAlpha(140),
+                shape: BoxShape.circle,
               ),
-              tooltip: 'Close (Esc)',
-              onPressed: () => Navigator.pop(context),
+              child: IconButton(
+                icon: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppTheme.white,
+                  size: 28,
+                ),
+                tooltip: 'Close',
+                onPressed: () => Navigator.pop(context),
+              ),
             ),
-          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +173,7 @@ class _Header extends StatelessWidget {
               tooltip: 'Add to playlist',
               onPressed: () => showAddToPlaylistDialog(context, song!),
             ),
-          if (MediaQuery.sizeOf(context).width >= 720) ...[
+          if (wide) ...[
             const SizedBox(width: 4),
             Container(
               decoration: BoxDecoration(
