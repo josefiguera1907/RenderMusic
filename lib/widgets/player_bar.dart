@@ -6,15 +6,12 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../providers/player_provider.dart';
 import '../providers/auth_provider.dart';
-import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../models/song.dart';
 import 'add_to_playlist_dialog.dart';
 import 'jam_button.dart';
 import 'sleep_timer_button.dart';
 import 'now_playing_sheet.dart';
-
-enum _PlayerSongOption { addToPlaylist, removeFromPlaylist }
 
 class PlayerBar extends StatefulWidget {
   const PlayerBar({super.key});
@@ -387,160 +384,60 @@ class _SongInfo extends StatelessWidget {
         ? auth.api!.getCoverArtUrl(song.coverArtId)
         : '';
 
-    return Row(
-      children: [
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => showNowPlayingSheet(context),
-            child: Row(
-              children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showNowPlayingSheet(context),
+      child: Row(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              color: AppTheme.card,
+            ),
+            child: coverUrl.isNotEmpty
+                ? ClipRRect(
                     borderRadius: BorderRadius.circular(4),
-                    color: AppTheme.card,
-                  ),
-                  child: coverUrl.isNotEmpty
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: Image.network(
-                            coverUrl,
-                            fit: BoxFit.cover,
-                            gaplessPlayback: true,
-                            errorBuilder: (a, b, c) => Icon(
-                              Icons.music_note_rounded,
-                              color: AppTheme.subtext,
-                              size: 28,
-                            ),
-                          ),
-                        )
-                      : Icon(
-                          Icons.music_note_rounded,
-                          color: AppTheme.subtext,
-                          size: 28,
-                        ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        song.title,
-                        style: TextStyle(color: AppTheme.white, fontSize: 14),
-                        overflow: TextOverflow.ellipsis,
+                    child: Image.network(
+                      coverUrl,
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                      errorBuilder: (a, b, c) => Icon(
+                        Icons.music_note_rounded,
+                        color: AppTheme.subtext,
+                        size: 28,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        song.artist,
-                        style: TextStyle(color: AppTheme.subtext, fontSize: 12),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                    ),
+                  )
+                : Icon(
+                    Icons.music_note_rounded,
+                    color: AppTheme.subtext,
+                    size: 28,
                   ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  song.title,
+                  style: TextStyle(color: AppTheme.white, fontSize: 14),
+                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(height: 2),
+                Text(
+                  song.artist,
+                  style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
-        ),
-        _SongOptionsMenu(song: song),
-      ],
-    );
-  }
-}
-
-class _SongOptionsMenu extends StatelessWidget {
-  final Song song;
-  const _SongOptionsMenu({required this.song});
-
-  @override
-  Widget build(BuildContext context) {
-    final player = context.read<PlayerProvider>();
-    final library = context.read<LibraryProvider>();
-    final messenger = ScaffoldMessenger.of(context);
-
-    final sourceId = player.sourcePlaylistId;
-    final inSourcePlaylist =
-        sourceId != null &&
-        (library
-                .getCachedPlaylistSongs(sourceId)
-                ?.any((s) => s.id == song.id) ??
-            false);
-
-    return PopupMenuButton<_PlayerSongOption>(
-      icon: Icon(Icons.more_vert_rounded, color: AppTheme.subtext, size: 22),
-      tooltip: 'Song options',
-      color: AppTheme.card,
-      onSelected: (option) {
-        switch (option) {
-          case _PlayerSongOption.addToPlaylist:
-            showAddToPlaylistDialog(context, song);
-            break;
-          case _PlayerSongOption.removeFromPlaylist:
-            _removeFromPlaylist(context, player, library, messenger);
-            break;
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: _PlayerSongOption.addToPlaylist,
-          child: const _MenuRow(
-            icon: Icons.playlist_add_rounded,
-            label: 'Add to playlist',
-          ),
-        ),
-        if (inSourcePlaylist)
-          PopupMenuItem(
-            value: _PlayerSongOption.removeFromPlaylist,
-            child: _MenuRow(
-              icon: Icons.playlist_remove_rounded,
-              label: 'Remove from playlist',
-            ),
-          ),
-      ],
-    );
-  }
-
-  Future<void> _removeFromPlaylist(
-    BuildContext context,
-    PlayerProvider player,
-    LibraryProvider library,
-    ScaffoldMessengerState messenger,
-  ) async {
-    final sourceId = player.sourcePlaylistId;
-    final sourceName = player.sourcePlaylistName;
-    if (sourceId == null) return;
-    final ok = await library.removeFromPlaylist(sourceId, song.id);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'Removed "${song.title}" from "${sourceName ?? 'playlist'}"'
-              : 'Could not remove song from playlist',
-        ),
-        backgroundColor: ok ? AppTheme.greenDark : Colors.red.shade700,
+        ],
       ),
-    );
-  }
-}
-
-class _MenuRow extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _MenuRow({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: AppTheme.white, size: 18),
-        const SizedBox(width: 12),
-        Text(label, style: TextStyle(color: AppTheme.white, fontSize: 14)),
-      ],
     );
   }
 }
@@ -581,6 +478,19 @@ class _PlayerControls extends StatelessWidget {
                 ),
                 onPressed: () => player.toggleShuffle(),
                 tooltip: 'Shuffle',
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                icon: Icon(
+                  Icons.playlist_add_rounded,
+                  color: AppTheme.subtext,
+                  size: 22,
+                ),
+                tooltip: 'Add to playlist',
+                onPressed: player.currentSong == null
+                    ? null
+                    : () =>
+                          showAddToPlaylistDialog(context, player.currentSong!),
               ),
               const SizedBox(width: 8),
             ],
