@@ -251,7 +251,9 @@ class _MiniPlayer extends StatelessWidget {
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => showNowPlayingSheet(context),
+                      onTap: track == null
+                          ? null
+                          : () => showNowPlayingSheet(context),
                       child: Row(
                         children: [
                           Container(
