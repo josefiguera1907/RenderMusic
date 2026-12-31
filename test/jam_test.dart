@@ -255,14 +255,18 @@ void main() {
     });
 
     test('drift decides between seek, nudge and normal', () {
-      expect(JamSync.rateModeFor(0), 0);
-      expect(JamSync.rateModeFor(200), 0);
-      expect(JamSync.rateModeFor(600), -1);
-      expect(JamSync.rateModeFor(-600), 1);
-      expect(JamSync.rateModeFor(5000), 2);
-      expect(JamSync.rateFor(-1), 0.98);
-      expect(JamSync.rateFor(1), 1.02);
-      expect(JamSync.rateFor(0), 1.0);
+      expect(JamSync.needsSeek(0), isFalse);
+      expect(JamSync.needsSeek(300), isFalse);
+      expect(JamSync.needsSeek(400), isTrue);
+      expect(JamSync.needsSeek(-400), isTrue);
+      expect(JamSync.rateForDrift(0), 1.0);
+      expect(JamSync.rateForDrift(60), 1.0);
+      expect(JamSync.rateForDrift(-40), 1.0);
+      expect(JamSync.rateForDrift(400), 1.0);
+      expect(JamSync.rateForDrift(200), closeTo(0.95, 0.0001));
+      expect(JamSync.rateForDrift(-200), closeTo(1.05, 0.0001));
+      expect(JamSync.rateForDrift(100), closeTo(0.95, 0.0001));
+      expect(JamSync.rateForDrift(-1000), 1.0);
     });
   });
 }

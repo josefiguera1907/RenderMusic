@@ -66,7 +66,7 @@ class JamClient {
         }).encode(),
       );
       _pingTimer?.cancel();
-      _pingTimer = Timer.periodic(const Duration(seconds: 5), (_) => _ping());
+      _pingTimer = Timer.periodic(const Duration(seconds: 2), (_) => _ping());
       _ping();
     } catch (e) {
       _disconnected();

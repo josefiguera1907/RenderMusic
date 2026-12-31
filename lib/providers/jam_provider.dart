@@ -38,10 +38,12 @@ class JamProvider extends ChangeNotifier {
   PlayerProvider? _player;
   String _serverHash = '';
   int _revision = 0;
-  int _rate = 0;
+  double _rate = 1;
   bool _applying = false;
   JamState? _pending;
   int _lastPosMs = 0;
+  DateTime? _lastSeekAt;
+  double? _driftAvg;
   String _lastSongId = '';
   bool _lastPlaying = false;
   String _lastQueueKey = '';
@@ -135,9 +137,10 @@ class JamProvider extends ChangeNotifier {
     });
     player.addListener(_playerChanged);
     player.jamControl = _hostControl;
+    player.jamAutoAdvance = true;
     _hostTick = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) => _scheduleBroadcast(),
+      const Duration(seconds: 1),
+      (_) => _broadcastState(),
     );
     _snapshotPlayer();
     notifyListeners();
@@ -172,8 +175,9 @@ class JamProvider extends ChangeNotifier {
     _clientMessages = client.messages.listen(_onMessage);
     _clientStatus = client.status.listen(_onStatus);
     player.jamControl = _guestControl;
+    player.jamAutoAdvance = false;
     _guestTick = Timer.periodic(
-      const Duration(seconds: 2),
+      const Duration(milliseconds: 500),
       (_) => _guestSync(),
     );
     notifyListeners();
@@ -193,7 +197,9 @@ class JamProvider extends ChangeNotifier {
     if (player != null) {
       player.removeListener(_playerChanged);
       player.jamControl = null;
+      player.jamAutoAdvance = true;
       if (_rate != 1) await player.setJamRate(1);
+      _rate = 1;
     }
     final server = _server;
     final client = _client;
@@ -203,7 +209,8 @@ class JamProvider extends ChangeNotifier {
     _state = JamState.empty;
     _addedBy.clear();
     _reactions.clear();
-    _rate = 0;
+    _lastSeekAt = null;
+    _driftAvg = null;
     _applying = false;
     _pending = null;
     _revision = 0;
@@ -301,6 +308,9 @@ class JamProvider extends ChangeNotifier {
     _lastPosMs = player.position.inMilliseconds;
   }
 
+  int _hostPositionMs(PlayerProvider? player) =>
+      player?.position.inMilliseconds ?? _lastPosMs;
+
   void _playerChanged() {
     final player = _player;
     if (player == null || _role != JamRole.host) return;
@@ -318,7 +328,7 @@ class JamProvider extends ChangeNotifier {
   void _scheduleBroadcast() {
     if (_role != JamRole.host) return;
     _debounce?.cancel();
-    _debounce = Timer(const Duration(milliseconds: 200), () {
+    _debounce = Timer(const Duration(milliseconds: 80), () {
       _debounce = null;
       _broadcastState();
     });
@@ -336,7 +346,7 @@ class JamProvider extends ChangeNotifier {
           .map((s) => JamEntry(song: s, addedBy: _addedBy[s.id] ?? 'host'))
           .toList(),
       currentIndex: player?.currentIndex ?? -1,
-      positionMs: player?.position.inMilliseconds ?? _lastPosMs,
+      positionMs: _hostPositionMs(player),
       playing: player?.isPlaying ?? false,
       hostTimeMs: DateTime.now().millisecondsSinceEpoch,
       everyoneControls: everyoneControls ?? _state.everyoneControls,
@@ -359,6 +369,14 @@ class JamProvider extends ChangeNotifier {
     switch (action) {
       case 'togglePlay':
         player.isPlaying ? player.pauseJam() : player.playJam();
+      case 'playSong':
+        final (song, queue, index) = arg as (Song, List<Song>?, int?);
+        unawaited(() async {
+          await player.playSongLocal(song, queue: queue, index: index);
+          for (final s in player.queue) {
+            _addedBy[s.id] = _server?.hostId ?? 'host';
+          }
+        }());
       case 'next':
         if (player.currentIndex + 1 < player.queue.length) {
           player.playAtIndex(player.currentIndex + 1);
@@ -456,10 +474,13 @@ class JamProvider extends ChangeNotifier {
         );
       case 'playSong':
       case 'enqueue':
+        final song = action == 'playSong'
+            ? (arg as (Song, List<Song>?, int?)).$1
+            : arg as Song;
         client.send(
           JamMessage(
             action == 'playSong' ? JamMessage.queuePlay : JamMessage.enqueue,
-            {'song': (arg as Song).toJson()},
+            {'song': song.toJson()},
           ),
         );
       case 'remove':
@@ -544,9 +565,11 @@ class JamProvider extends ChangeNotifier {
       await player.stopJam();
       return;
     }
-    final expected = _expectedPositionMs(state);
     if (player.currentSong?.id != current.song.id) {
+      final expected = _expectedPositionMs(state);
       _lastSongId = current.song.id;
+      _lastSeekAt = DateTime.now();
+      _driftAvg = null;
       await player.openJamSong(
         current.song,
         queue: songs,
@@ -563,38 +586,56 @@ class JamProvider extends ChangeNotifier {
         await player.pauseJam();
       }
     }
-    final drift = player.position.inMilliseconds - expected;
-    if (drift.abs() > JamSync.seekThresholdMs) {
-      await player.seekJam(Duration(milliseconds: expected));
-    }
+    await _alignTo(player, state, 'apply');
   }
 
-  Future<void> _setRateMode(PlayerProvider player, int mode) async {
-    if (_rate == mode) return;
-    _rate = mode;
-    await player.setJamRate(JamSync.rateFor(mode));
+  bool _canSeek() {
+    final lastSeek = _lastSeekAt;
+    return lastSeek == null ||
+        DateTime.now().difference(lastSeek) > const Duration(seconds: 3);
+  }
+
+  /// Jumps to the host position when the gap is too big to be closed by a
+  /// small speed adjustment. The expected position is always computed afresh
+  /// because the player calls above may have taken a while.
+  Future<void> _alignTo(
+    PlayerProvider player,
+    JamState state,
+    String tag,
+  ) async {
+    if (!state.playing) return;
+    final expected = _expectedPositionMs(state);
+    final drift = player.position.inMilliseconds - expected;
+    if (!JamSync.needsSeek(drift) || !_canSeek()) return;
+    _lastSeekAt = DateTime.now();
+    _driftAvg = null;
+    await _setRate(player, 1);
+    await player.seekJam(Duration(milliseconds: expected));
+  }
+
+  Future<void> _setRate(PlayerProvider player, double rate) async {
+    if (_rate == rate) return;
+    _rate = rate;
+    await player.setJamRate(rate);
   }
 
   Future<void> _guestSync() async {
     final player = _player;
     if (player == null || _role != JamRole.guest || _applying) return;
     if (!_state.playing) {
-      await _setRateMode(player, 0);
+      await _setRate(player, 1);
       return;
     }
     final expected = _expectedPositionMs(_state);
     final drift = player.position.inMilliseconds - expected;
-    switch (JamSync.rateModeFor(drift)) {
-      case 2:
-        await player.seekJam(Duration(milliseconds: expected));
-        await _setRateMode(player, 0);
-      case -1:
-        await _setRateMode(player, -1);
-      case 1:
-        await _setRateMode(player, 1);
-      default:
-        await _setRateMode(player, 0);
+    final avg = _driftAvg;
+    final smoothed = avg == null ? drift.toDouble() : (avg + drift) / 2;
+    _driftAvg = smoothed;
+    if (JamSync.needsSeek(drift)) {
+      if (_canSeek()) await _alignTo(player, _state, 'tick');
+      return;
     }
+    await _setRate(player, JamSync.rateForDrift(smoothed.round()));
   }
 
   @override

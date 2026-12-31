@@ -12,6 +12,8 @@ class PlayerProvider extends ChangeNotifier {
   int _currentIndex = -1;
   bool _isPlaying = false;
   Duration _position = Duration.zero;
+  DateTime? _positionAt;
+  double _playbackRate = 1;
   Duration? _duration;
   double _volume = 1.0;
   bool _isShuffled = false;
@@ -34,13 +36,29 @@ class PlayerProvider extends ChangeNotifier {
   bool _sleepAtTrackEnd = false;
   Timer? _sleepTick;
   void Function(String action, [Object? arg])? _jamControl;
+  bool _jamAutoAdvance = true;
 
   AudioPlayerService get service => _service;
   Song? get currentSong => _currentSong;
   List<Song> get queue => _queue;
   int get currentIndex => _currentIndex;
   bool get isPlaying => _isPlaying;
-  Duration get position => _position;
+  Duration get position {
+    if (!_isPlaying) return _position;
+    final at = _positionAt;
+    if (at == null) return _position;
+    final elapsed = DateTime.now().difference(at);
+    if (elapsed > const Duration(seconds: 1)) return _position;
+    final result = _position + elapsed * _playbackRate;
+    final duration = _duration;
+    return (duration != null && result > duration) ? duration : result;
+  }
+
+  void _stampPosition(Duration position) {
+    _position = position;
+    _positionAt = DateTime.now();
+  }
+
   Duration? get duration => _duration;
   double get volume => _volume;
   bool get isShuffled => _isShuffled;
@@ -110,7 +128,9 @@ class PlayerProvider extends ChangeNotifier {
 
   bool get isJamControlled => _jamControl != null;
 
-  static const Duration _engineTimeout = Duration(seconds: 4);
+  static const Duration _openTimeout = Duration(seconds: 5);
+  static const Duration _seekTimeout = Duration(seconds: 3);
+  static const Duration _shortTimeout = Duration(milliseconds: 1500);
 
   static void _ignoreTimeout() {}
 
@@ -118,6 +138,9 @@ class PlayerProvider extends ChangeNotifier {
     _jamControl = handler;
     notifyListeners();
   }
+
+  /// Guests let the host decide what plays next when a track ends.
+  set jamAutoAdvance(bool value) => _jamAutoAdvance = value;
 
   bool _redirect(String action, [Object? arg]) {
     final handler = _jamControl;
@@ -141,39 +164,44 @@ class PlayerProvider extends ChangeNotifier {
           position: position,
           autoplay: autoplay,
         )
-        .timeout(_engineTimeout, onTimeout: _ignoreTimeout);
+        .timeout(_openTimeout, onTimeout: _ignoreTimeout);
     _currentSong = _service.currentSong;
     _queue = _service.queue;
     _currentIndex = _service.currentIndex;
     _duration = _service.duration;
     _isPlaying = _service.playing;
+    _stampPosition(position);
     notifyListeners();
   }
 
   Future<void> playJam() async {
-    await _service.play().timeout(_engineTimeout, onTimeout: _ignoreTimeout);
+    await _service.play().timeout(_shortTimeout, onTimeout: _ignoreTimeout);
     _isPlaying = _service.playing;
+    _stampPosition(_service.position);
     notifyListeners();
   }
 
   Future<void> pauseJam() async {
-    await _service.pause().timeout(_engineTimeout, onTimeout: _ignoreTimeout);
+    await _service.pause().timeout(_shortTimeout, onTimeout: _ignoreTimeout);
     _isPlaying = _service.playing;
+    _stampPosition(_service.position);
     notifyListeners();
   }
 
   Future<void> seekJam(Duration position) async {
     await _service
         .seek(position)
-        .timeout(_engineTimeout, onTimeout: _ignoreTimeout);
-    _position = _service.position;
+        .timeout(_seekTimeout, onTimeout: _ignoreTimeout);
+    _stampPosition(position);
     notifyListeners();
   }
 
   Future<void> setJamRate(double rate) async {
+    _stampPosition(position);
+    _playbackRate = rate;
     await _service
         .setRate(rate)
-        .timeout(_engineTimeout, onTimeout: _ignoreTimeout);
+        .timeout(_shortTimeout, onTimeout: _ignoreTimeout);
   }
 
   void setJamQueue(List<Song> songs, int currentIndex) {
@@ -203,7 +231,7 @@ class PlayerProvider extends ChangeNotifier {
     _service.engine.onSkipNext = () => next();
     _service.engine.onSkipPrevious = () => previous();
     _positionSub = _service.positionStream.listen((pos) {
-      _position = pos;
+      _stampPosition(pos);
       notifyListeners();
     });
     _durationSub = _service.durationStream.listen((duration) {
@@ -220,12 +248,17 @@ class PlayerProvider extends ChangeNotifier {
     });
     _completionSub = _service.completedStream.listen((completed) async {
       if (!completed) return;
-      if (_jamControl != null) return;
+      final jam = _jamControl != null;
+      if (jam && !_jamAutoAdvance) return;
       if (_sleepAtTrackEnd) {
         _clearSleepTimer();
         await _service.pause();
         _isPlaying = false;
         notifyListeners();
+        return;
+      }
+      if (jam) {
+        unawaited(next());
         return;
       }
       debugPrint('[PlayerProvider] Track completed');
@@ -249,7 +282,7 @@ class PlayerProvider extends ChangeNotifier {
     String? sourcePlaylistId,
     String? sourcePlaylistName,
   }) async {
-    if (_redirect('playSong', song)) return;
+    if (_redirect('playSong', (song, queue, index))) return;
     await playSongLocal(
       song,
       queue: queue,

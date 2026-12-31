@@ -1,8 +1,14 @@
 import 'jam_protocol.dart';
 
 class JamSync {
-  static const int seekThresholdMs = 1500;
-  static const int nudgeThresholdMs = 250;
+  /// Above this gap the guest jumps straight to the host position.
+  static const int seekThresholdMs = 350;
+
+  /// Below this gap the guest plays at normal speed.
+  static const int deadbandMs = 60;
+
+  /// Largest temporary speed adjustment used to close a small gap.
+  static const double maxRateDelta = 0.05;
 
   static int expectedPositionMs(JamState state, int hostNowMs) {
     if (!state.playing) return state.positionMs;
@@ -15,12 +21,13 @@ class JamSync {
     return expected;
   }
 
-  static int rateModeFor(int driftMs) {
-    if (driftMs.abs() > seekThresholdMs) return 2;
-    if (driftMs > nudgeThresholdMs) return -1;
-    if (driftMs < -nudgeThresholdMs) return 1;
-    return 0;
-  }
+  static bool needsSeek(int driftMs) => driftMs.abs() > seekThresholdMs;
 
-  static double rateFor(int mode) => mode == 0 ? 1.0 : (mode < 0 ? 0.98 : 1.02);
+  /// Playback rate that closes [driftMs] smoothly: ahead slows down, behind
+  /// speeds up. Returns 1.0 when a seek is needed or the gap is negligible.
+  static double rateForDrift(int driftMs) {
+    if (needsSeek(driftMs) || driftMs.abs() <= deadbandMs) return 1.0;
+    final delta = (-driftMs / 2000).clamp(-maxRateDelta, maxRateDelta);
+    return 1 + delta;
+  }
 }

@@ -79,7 +79,7 @@ class WebEngine implements PlayerEngine {
     );
     if (autoplay) {
       await _player.play().timeout(
-        const Duration(seconds: 4),
+        const Duration(milliseconds: 1500),
         onTimeout: () {},
       );
     } else {
