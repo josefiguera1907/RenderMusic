@@ -11,6 +11,7 @@ import '../services/audio_player_service.dart';
 import '../models/song.dart';
 import 'add_to_playlist_dialog.dart';
 import 'jam_button.dart';
+import 'sleep_timer_button.dart';
 
 enum _PlayerSongOption { addToPlaylist, removeFromPlaylist }
 
@@ -125,6 +126,32 @@ class _PlayerBarState extends State<PlayerBar> {
           },
         );
       },
+    );
+  }
+}
+
+class _CompactIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const _CompactIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 40,
+      height: 40,
+      child: IconButton(
+        icon: Icon(icon, color: AppTheme.white, size: 26),
+        onPressed: onPressed,
+        tooltip: tooltip,
+        padding: EdgeInsets.zero,
+      ),
     );
   }
 }
@@ -287,14 +314,10 @@ class _MiniPlayer extends StatelessWidget {
                           ),
                   ),
                   const JamButton(),
-                  IconButton(
-                    icon: Icon(
-                      Icons.skip_previous_rounded,
-                      color: AppTheme.white,
-                      size: 26,
-                    ),
-                    onPressed: () => player.previous(),
+                  _CompactIconButton(
+                    icon: Icons.skip_previous_rounded,
                     tooltip: 'Previous',
+                    onPressed: () => player.previous(),
                   ),
                   Container(
                     width: 40,
@@ -315,15 +338,12 @@ class _MiniPlayer extends StatelessWidget {
                       padding: EdgeInsets.zero,
                     ),
                   ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.skip_next_rounded,
-                      color: AppTheme.white,
-                      size: 26,
-                    ),
-                    onPressed: () => player.next(),
+                  _CompactIconButton(
+                    icon: Icons.skip_next_rounded,
                     tooltip: 'Next',
+                    onPressed: () => player.next(),
                   ),
+                  const SleepTimerButton(compact: true),
                 ],
               ),
             ),
@@ -585,6 +605,8 @@ class _PlayerControls extends StatelessWidget {
                 tooltip: _repeatTooltip(repeatMode),
               ),
             ],
+            const SizedBox(width: 8),
+            SleepTimerButton(compact: compact),
           ],
         ),
         Padding(

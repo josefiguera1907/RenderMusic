@@ -49,6 +49,8 @@ abstract class PlayerEngine {
   Future<void> seek(Duration position);
   Future<void> setRate(double rate);
   Future<void> setVolume(double volume);
+  Future<void> setSleepTimer(Duration? remaining);
+  Future<void> setSleepAtTrackEnd(bool enabled);
   Future<void> dispose();
 }
 
@@ -59,6 +61,18 @@ PlayerEngine createPlayerEngine() {
 
 class MediaKitEngine implements PlayerEngine {
   final Player _player = Player();
+  Timer? _sleepTimer;
+  bool _sleepAtEnd = false;
+
+  MediaKitEngine() {
+    _player.stream.completed.listen((completed) {
+      if (!completed || !_sleepAtEnd) return;
+      _sleepAtEnd = false;
+      _sleepTimer?.cancel();
+      _sleepTimer = null;
+      _player.pause();
+    });
+  }
 
   @override
   void Function()? onSkipNext;
@@ -133,12 +147,33 @@ class MediaKitEngine implements PlayerEngine {
   Future<void> setVolume(double volume) => _player.setVolume(volume);
 
   @override
-  Future<void> dispose() => _player.dispose();
+  Future<void> setSleepTimer(Duration? remaining) async {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    if (remaining == null) return;
+    _sleepTimer = Timer(remaining, () {
+      _sleepTimer = null;
+      _player.pause();
+    });
+  }
+
+  @override
+  Future<void> setSleepAtTrackEnd(bool enabled) async {
+    _sleepAtEnd = enabled;
+  }
+
+  @override
+  Future<void> dispose() {
+    _sleepTimer?.cancel();
+    return _player.dispose();
+  }
 }
 
 class RenderMusicAudioHandler extends BaseAudioHandler {
   final Player _player = Player();
   DateTime _lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
+  Timer? _sleepTimer;
+  bool _sleepAtEnd = false;
 
   static const List<MediaControl> _controls = [
     MediaControl.skipToPrevious,
@@ -164,6 +199,12 @@ class RenderMusicAudioHandler extends BaseAudioHandler {
     });
     _player.stream.completed.listen((completed) {
       if (!completed) return;
+      if (_sleepAtEnd) {
+        _sleepAtEnd = false;
+        _sleepTimer?.cancel();
+        _sleepTimer = null;
+        _player.pause();
+      }
       playbackState.add(
         playbackState.value.copyWith(
           processingState: AudioProcessingState.completed,
@@ -240,6 +281,19 @@ class RenderMusicAudioHandler extends BaseAudioHandler {
         await _player.setVolume(
           (extras?['volume'] as num?)?.toDouble() ?? 100.0,
         );
+      case 'sleepTimer':
+        _sleepTimer?.cancel();
+        _sleepTimer = null;
+        final ms = (extras?['ms'] as num?)?.toInt();
+        if (ms != null && ms > 0) {
+          _sleepTimer = Timer(Duration(milliseconds: ms), () {
+            _sleepTimer = null;
+            _player.pause();
+            _emit(force: true);
+          });
+        }
+      case 'sleepAtEnd':
+        _sleepAtEnd = extras?['enabled'] == true;
       default:
         await super.customAction(name, extras);
     }
@@ -447,6 +501,18 @@ class AudioServiceEngine implements PlayerEngine {
   @override
   Future<void> setVolume(double volume) async {
     await (await _handler()).customAction('volume', {'volume': volume});
+  }
+
+  @override
+  Future<void> setSleepTimer(Duration? remaining) async {
+    await (await _handler()).customAction('sleepTimer', {
+      'ms': remaining?.inMilliseconds,
+    });
+  }
+
+  @override
+  Future<void> setSleepAtTrackEnd(bool enabled) async {
+    await (await _handler()).customAction('sleepAtEnd', {'enabled': enabled});
   }
 
   @override

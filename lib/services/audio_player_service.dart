@@ -108,6 +108,12 @@ class AudioPlayerService {
 
   Future<void> setVolume(double volume) => _engine.setVolume(volume);
 
+  Future<void> setSleepTimer(Duration? remaining) =>
+      _engine.setSleepTimer(remaining);
+
+  Future<void> setSleepAtTrackEnd(bool enabled) =>
+      _engine.setSleepAtTrackEnd(enabled);
+
   Future<void> play() => _engine.play();
   Future<void> pause() => _engine.pause();
   Future<void> togglePlay() async {

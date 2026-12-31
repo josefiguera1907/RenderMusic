@@ -21,6 +21,17 @@ class PlayerProvider extends ChangeNotifier {
   StreamSubscription? _positionSub;
   StreamSubscription? _playingSub;
   StreamSubscription? _completionSub;
+  static const List<Duration> sleepTimerOptions = [
+    Duration(minutes: 5),
+    Duration(minutes: 10),
+    Duration(minutes: 15),
+    Duration(minutes: 30),
+    Duration(minutes: 60),
+  ];
+  DateTime? _sleepDeadline;
+  Duration? _sleepRemaining;
+  bool _sleepAtTrackEnd = false;
+  Timer? _sleepTick;
   void Function(String action, [Object? arg])? _jamControl;
 
   AudioPlayerService get service => _service;
@@ -35,6 +46,66 @@ class PlayerProvider extends ChangeNotifier {
   PlayerRepeatMode get repeatMode => _repeatMode;
   String? get sourcePlaylistId => _sourcePlaylistId;
   String? get sourcePlaylistName => _sourcePlaylistName;
+
+  Duration? get sleepRemaining => _sleepRemaining;
+  bool get sleepAtTrackEnd => _sleepAtTrackEnd;
+  bool get hasSleepTimer => _sleepRemaining != null || _sleepAtTrackEnd;
+
+  static String formatSleepRemaining(Duration remaining) {
+    final total = remaining.inSeconds;
+    if (total < 0) return '0:00';
+    final hours = total ~/ 3600;
+    final minutes = (total % 3600) ~/ 60;
+    final seconds = total % 60;
+    final mm = minutes.toString().padLeft(2, '0');
+    final ss = seconds.toString().padLeft(2, '0');
+    return hours > 0 ? '$hours:$mm:$ss' : '$mm:$ss';
+  }
+
+  void startSleepTimer(Duration duration) {
+    _clearSleepTimer();
+    _sleepDeadline = DateTime.now().add(duration);
+    _sleepRemaining = duration;
+    _service.setSleepAtTrackEnd(false);
+    _service.setSleepTimer(duration);
+    _sleepTick = Timer.periodic(const Duration(seconds: 1), (_) {
+      final deadline = _sleepDeadline;
+      if (deadline == null) return;
+      final left = deadline.difference(DateTime.now());
+      if (left <= Duration.zero) {
+        _clearSleepTimer();
+        _service.pause();
+        _isPlaying = false;
+      } else {
+        _sleepRemaining = left;
+      }
+      notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  void sleepAfterCurrentTrack() {
+    _clearSleepTimer();
+    _sleepAtTrackEnd = true;
+    _service.setSleepTimer(null);
+    _service.setSleepAtTrackEnd(true);
+    notifyListeners();
+  }
+
+  void cancelSleepTimer() {
+    _clearSleepTimer();
+    _service.setSleepTimer(null);
+    _service.setSleepAtTrackEnd(false);
+    notifyListeners();
+  }
+
+  void _clearSleepTimer() {
+    _sleepTick?.cancel();
+    _sleepTick = null;
+    _sleepDeadline = null;
+    _sleepRemaining = null;
+    _sleepAtTrackEnd = false;
+  }
 
   bool get isJamControlled => _jamControl != null;
 
@@ -132,9 +203,16 @@ class PlayerProvider extends ChangeNotifier {
       _duration = _service.duration;
       notifyListeners();
     });
-    _completionSub = _service.completedStream.listen((completed) {
+    _completionSub = _service.completedStream.listen((completed) async {
       if (!completed) return;
       if (_jamControl != null) return;
+      if (_sleepAtTrackEnd) {
+        _clearSleepTimer();
+        await _service.pause();
+        _isPlaying = false;
+        notifyListeners();
+        return;
+      }
       debugPrint('[PlayerProvider] Track completed');
       if (_service.repeatMode == PlayerRepeatMode.one &&
           _service.currentIndex >= 0) {
@@ -245,6 +323,7 @@ class PlayerProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _sleepTick?.cancel();
     _positionSub?.cancel();
     _playingSub?.cancel();
     _completionSub?.cancel();
