@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/song.dart';
@@ -39,69 +40,77 @@ class NowPlayingSheet extends StatelessWidget {
         ? auth.api!.getCoverArtUrl(song.coverArtId, size: 600)
         : '';
 
-    return SizedBox(
-      height: height,
-      child: Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: AppTheme.black,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (coverUrl.isNotEmpty)
-              ImageFiltered(
-                imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-                child: Image.network(
-                  coverUrl,
-                  fit: BoxFit.cover,
-                  gaplessPlayback: true,
-                  errorBuilder: (a, b, c) => const SizedBox.shrink(),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.pop(context),
+      },
+      child: SizedBox(
+        height: height,
+        child: Container(
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: AppTheme.black,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (coverUrl.isNotEmpty)
+                ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
+                  child: Image.network(
+                    coverUrl,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    errorBuilder: (a, b, c) => const SizedBox.shrink(),
+                  ),
+                ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppTheme.black.withAlpha(200),
+                      AppTheme.black.withAlpha(160),
+                      AppTheme.black.withAlpha(235),
+                    ],
+                    stops: const [0.0, 0.35, 1.0],
+                  ),
                 ),
               ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    AppTheme.black.withAlpha(120),
-                    AppTheme.black.withAlpha(235),
+              SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    _Header(song: song),
+                    Expanded(
+                      child: song == null
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.music_note_rounded,
+                                    color: AppTheme.subtext,
+                                    size: 64,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'No track playing',
+                                    style: TextStyle(color: AppTheme.subtext),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : _Body(song: song, coverUrl: coverUrl),
+                    ),
                   ],
                 ),
               ),
-            ),
-            SafeArea(
-              bottom: false,
-              child: Column(
-                children: [
-                  _Header(song: song),
-                  Expanded(
-                    child: song == null
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.music_note_rounded,
-                                  color: AppTheme.subtext,
-                                  size: 64,
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'No track playing',
-                                  style: TextStyle(color: AppTheme.subtext),
-                                ),
-                              ],
-                            ),
-                          )
-                        : _Body(song: song, coverUrl: coverUrl),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -119,13 +128,20 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
       child: Row(
         children: [
-          IconButton(
-            icon: Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: AppTheme.white,
+          Container(
+            decoration: BoxDecoration(
+              color: AppTheme.black.withAlpha(140),
+              shape: BoxShape.circle,
             ),
-            tooltip: 'Close',
-            onPressed: () => Navigator.pop(context),
+            child: IconButton(
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: AppTheme.white,
+                size: 28,
+              ),
+              tooltip: 'Close (Esc)',
+              onPressed: () => Navigator.pop(context),
+            ),
           ),
           Expanded(
             child: Column(
@@ -155,6 +171,24 @@ class _Header extends StatelessWidget {
               tooltip: 'Add to playlist',
               onPressed: () => showAddToPlaylistDialog(context, song!),
             ),
+          if (MediaQuery.sizeOf(context).width >= 720) ...[
+            const SizedBox(width: 4),
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.black.withAlpha(140),
+                shape: BoxShape.circle,
+              ),
+              child: IconButton(
+                icon: Icon(
+                  Icons.close_rounded,
+                  color: AppTheme.white,
+                  size: 22,
+                ),
+                tooltip: 'Close (Esc)',
+                onPressed: () => Navigator.pop(context),
+              ),
+            ),
+          ],
         ],
       ),
     );

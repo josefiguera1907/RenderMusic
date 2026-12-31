@@ -556,8 +556,10 @@ class _PlayerControls extends StatelessWidget {
             ],
             const SizedBox(width: 8),
             SleepTimerButton(compact: compact),
-            const SizedBox(width: 4),
-            _AddToPlaylistButton(player: player),
+            if (compact) ...[
+              const SizedBox(width: 4),
+              _AddToPlaylistButton(player: player),
+            ],
           ],
         ),
         Padding(
