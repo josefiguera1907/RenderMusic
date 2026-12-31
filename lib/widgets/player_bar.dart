@@ -162,6 +162,24 @@ class _CompactIconButton extends StatelessWidget {
   }
 }
 
+class _AddToPlaylistButton extends StatelessWidget {
+  final PlayerProvider player;
+
+  const _AddToPlaylistButton({required this.player});
+
+  @override
+  Widget build(BuildContext context) {
+    final song = player.currentSong;
+    return IconButton(
+      icon: Icon(Icons.playlist_add_rounded, color: AppTheme.subtext, size: 22),
+      tooltip: 'Add to playlist',
+      onPressed: song == null
+          ? null
+          : () => showAddToPlaylistDialog(context, song),
+    );
+  }
+}
+
 class _SeekLine extends StatelessWidget {
   final double fraction;
   final ValueChanged<double> onSeek;
@@ -480,18 +498,7 @@ class _PlayerControls extends StatelessWidget {
                 tooltip: 'Shuffle',
               ),
               const SizedBox(width: 4),
-              IconButton(
-                icon: Icon(
-                  Icons.playlist_add_rounded,
-                  color: AppTheme.subtext,
-                  size: 22,
-                ),
-                tooltip: 'Add to playlist',
-                onPressed: player.currentSong == null
-                    ? null
-                    : () =>
-                          showAddToPlaylistDialog(context, player.currentSong!),
-              ),
+              _AddToPlaylistButton(player: player),
               const SizedBox(width: 8),
             ],
             IconButton(
@@ -549,6 +556,8 @@ class _PlayerControls extends StatelessWidget {
             ],
             const SizedBox(width: 8),
             SleepTimerButton(compact: compact),
+            const SizedBox(width: 4),
+            _AddToPlaylistButton(player: player),
           ],
         ),
         Padding(
