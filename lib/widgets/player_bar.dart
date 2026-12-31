@@ -119,7 +119,15 @@ class _PlayerBarState extends State<PlayerBar> {
                     ),
                   ),
                   if (!compact)
-                    Expanded(flex: 2, child: _VolumeControl(player: player)),
+                    Expanded(
+                      flex: 2,
+                      child: Row(
+                        children: [
+                          Expanded(child: _VolumeControl(player: player)),
+                          const JamButton(),
+                        ],
+                      ),
+                    ),
                   if (compact) ...[const SizedBox(width: 8), const JamButton()],
                 ],
               ),
