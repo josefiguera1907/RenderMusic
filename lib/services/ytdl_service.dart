@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'ytdl_runner.dart';
 import 'ytdl_tools.dart';
 
@@ -154,6 +156,7 @@ class YtdlService {
   );
 
   static YtdlToolPaths? locate() {
+    if (kIsWeb) return null;
     if (Platform.isAndroid) return YtdlToolPaths.android;
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final sep = Platform.pathSeparator;

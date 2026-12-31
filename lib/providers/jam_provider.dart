@@ -72,6 +72,7 @@ class JamProvider extends ChangeNotifier {
       JamLink(host: address, port: port, token: token).uri;
 
   static Future<List<String>> localAddresses() async {
+    if (kIsWeb) return const [];
     final interfaces = await NetworkInterface.list(
       type: InternetAddressType.IPv4,
     );
@@ -106,6 +107,11 @@ class JamProvider extends ChangeNotifier {
   }) async {
     if (_role != JamRole.none) return;
     _error = null;
+    if (kIsWeb) {
+      _error = 'Hosting a Jam is not available in the web version';
+      notifyListeners();
+      return;
+    }
     _player = player;
     _serverHash = JamLink.serverHash(serverUrl);
     final server = JamServer(hostName: userName, serverHash: _serverHash);
@@ -145,6 +151,12 @@ class JamProvider extends ChangeNotifier {
     required String serverUrl,
   }) async {
     if (_role != JamRole.none) return;
+    _error = null;
+    if (kIsWeb) {
+      _error = 'Joining a Jam is not available in the web version';
+      notifyListeners();
+      return;
+    }
     final link = JamLink.parse(input);
     if (link == null || !link.isValid) {
       _error = 'That is not a valid Jam link';

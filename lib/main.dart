@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:provider/provider.dart';
@@ -10,7 +11,7 @@ import 'providers/download_provider.dart';
 import 'providers/jam_provider.dart';
 
 void main() {
-  MediaKit.ensureInitialized();
+  if (!kIsWeb) MediaKit.ensureInitialized();
   WidgetsFlutterBinding.ensureInitialized();
   runApp(
     MultiProvider(

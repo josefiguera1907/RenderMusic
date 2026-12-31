@@ -42,6 +42,19 @@ class PlaylistCover extends StatelessWidget {
       ),
     );
 
+    if (localPath != null && localPath.startsWith('data:')) {
+      return ClipRRect(
+        borderRadius: radius,
+        child: Image.network(
+          localPath,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => fallback(),
+        ),
+      );
+    }
+
     if (localPath != null) {
       return ClipRRect(
         borderRadius: radius,

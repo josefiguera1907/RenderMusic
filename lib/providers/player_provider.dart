@@ -20,6 +20,7 @@ class PlayerProvider extends ChangeNotifier {
   String? _sourcePlaylistName;
   StreamSubscription? _positionSub;
   StreamSubscription? _playingSub;
+  StreamSubscription? _durationSub;
   StreamSubscription? _completionSub;
   static const List<Duration> sleepTimerOptions = [
     Duration(minutes: 5),
@@ -195,6 +196,10 @@ class PlayerProvider extends ChangeNotifier {
       _position = pos;
       notifyListeners();
     });
+    _durationSub = _service.durationStream.listen((duration) {
+      _duration = duration;
+      notifyListeners();
+    });
     _playingSub = _service.playingStream.listen((playing) {
       _isPlaying = playing;
       _currentSong = _service.currentSong;
@@ -325,6 +330,7 @@ class PlayerProvider extends ChangeNotifier {
   void dispose() {
     _sleepTick?.cancel();
     _positionSub?.cancel();
+    _durationSub?.cancel();
     _playingSub?.cancel();
     _completionSub?.cancel();
     _service.dispose();

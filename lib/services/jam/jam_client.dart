@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-
 import 'jam_protocol.dart';
 
 enum JamClientStatus { connecting, connected, reconnecting, ended, rejected }

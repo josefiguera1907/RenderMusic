@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -582,7 +583,9 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
             Divider(color: AppTheme.dark, height: 1),
             _SettingRow(
               label: 'Tools',
-              value: tools == null
+              value: kIsWeb
+                  ? 'Not available in the web version'
+                  : tools == null
                   ? 'yt-dlp not found next to the app'
                   : 'yt-dlp bundled, ffmpeg ${tools.hasFfmpeg ? 'bundled' : 'not found'}',
               valueColor: toolsReady ? AppTheme.white : Colors.orange,
