@@ -366,7 +366,7 @@ class AudioServiceEngine implements PlayerEngine {
             androidNotificationChannelName: 'RenderMusic',
             androidNotificationChannelDescription:
                 'RenderMusic playback controls',
-            androidNotificationIcon: 'mipmap/ic_launcher',
+            androidNotificationIcon: 'drawable/ic_stat_music',
             androidStopForegroundOnPause: true,
           ),
         ).then((handler) {
