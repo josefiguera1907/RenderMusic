@@ -18,8 +18,13 @@ class SftpException implements Exception {
 class SftpUploadResult {
   final String remotePath;
   final String? newHostKey;
+  final bool skipped;
 
-  const SftpUploadResult({required this.remotePath, this.newHostKey});
+  const SftpUploadResult({
+    required this.remotePath,
+    this.newHostKey,
+    this.skipped = false,
+  });
 }
 
 class SftpService {
@@ -27,6 +32,7 @@ class SftpService {
     required SshConfig config,
     required File file,
     required void Function(int sent, int total) onProgress,
+    bool overwrite = false,
   }) async {
     if (!config.hasPassword) {
       throw const SftpException(
@@ -80,7 +86,17 @@ class SftpService {
       final tempPath = '$remotePath.part';
 
       final sftp = await client.sftp();
-      if (await _exists(sftp, remotePath)) await sftp.remove(remotePath);
+      if (await _exists(sftp, remotePath)) {
+        if (!overwrite) {
+          await sftp.close();
+          return SftpUploadResult(
+            remotePath: remotePath,
+            newHostKey: newHostKey,
+            skipped: true,
+          );
+        }
+        await sftp.remove(remotePath);
+      }
 
       final handle = await sftp.open(
         tempPath,

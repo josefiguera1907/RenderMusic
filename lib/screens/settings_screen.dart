@@ -11,7 +11,7 @@ import '../services/ytdl_service.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String packageInfoVersion = '1.0.2';
+  static const String packageInfoVersion = '1.0.3';
 
   @override
   Widget build(BuildContext context) {
@@ -251,14 +251,14 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _start({bool force = false}) async {
     final url = _urlController.text.trim();
     if (url.isEmpty) return;
     final download = context.read<DownloadProvider>();
-    final uploaded = await download.start(url);
+    final auth = context.read<AuthProvider>();
+    final uploaded = await download.start(url, library: auth.api, force: force);
     if (!mounted || uploaded.isEmpty) return;
 
-    final auth = context.read<AuthProvider>();
     final library = context.read<LibraryProvider>();
     var message =
         'Uploaded ${uploaded.length} file(s) to ${download.sshConfig.remoteDir}';
@@ -301,6 +301,9 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
         if (download.error != null) {
           stageIcon = Icons.error_outline_rounded;
           stageColor = Colors.red.shade400;
+        } else if (download.blocked != null) {
+          stageIcon = Icons.block_rounded;
+          stageColor = Colors.orange.shade400;
         } else if (stage == DownloadStage.uploading) {
           stageIcon = Icons.upload_rounded;
           stageColor = AppTheme.green;
@@ -447,6 +450,15 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
                         value: download.musicTags,
                         onChanged: busy ? null : download.setMusicTags,
                       ),
+                      _ToggleSwitch(
+                        icon: Icons.playlist_add_check_rounded,
+                        label: 'Skip duplicates',
+                        tooltip:
+                            'Do not download or upload a song that is already '
+                            'in your library or on the server',
+                        value: download.skipDuplicates,
+                        onChanged: busy ? null : download.setSkipDuplicates,
+                      ),
                     ],
                   ),
                   if (busy || hasResult) ...[
@@ -479,6 +491,28 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
                         ),
                       ),
                     ],
+                  ],
+                  if (download.blocked != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            download.blocked!,
+                            style: TextStyle(
+                              color: Colors.orange.shade400,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton.icon(
+                          onPressed: busy ? null : () => _start(force: true),
+                          icon: Icon(Icons.download_done_rounded, size: 16),
+                          label: Text('Download anyway'),
+                        ),
+                      ],
+                    ),
                   ],
                   if (download.error != null) ...[
                     const SizedBox(height: 8),

@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:subsonic/services/ytdl_service.dart';
+import 'package:subsonic/models/song.dart';
+import 'package:subsonic/providers/download_provider.dart';
 import 'package:subsonic/services/yt_music_service.dart';
 
 Map<String, Object> _column(String text) => {
@@ -455,6 +457,61 @@ void main() {
       expect(YtMusicService.isImage([0x89, 0x50, 0x4E, 0x47]), isTrue);
       expect(YtMusicService.isImage([0x3C, 0x3C, 0x3C, 0x3C]), isFalse);
       expect(YtMusicService.isImage([0xFF]), isFalse);
+    });
+  });
+
+  group('duplicate check', () {
+    const song = Song(
+      id: '1',
+      title: 'Stairway to Heaven',
+      artist: 'Led Zeppelin',
+    );
+    const remix = Song(
+      id: '2',
+      title: 'High Forever (Marlon Hoffstadt Remix)',
+      artist: 'Petite Meller',
+    );
+
+    test('title candidates include the part after "Artist - Song"', () {
+      expect(
+        DownloadProvider.titleCandidates('Led Zeppelin - Stairway to Heaven'),
+        ['Led Zeppelin - Stairway to Heaven', 'Stairway to Heaven'],
+      );
+      expect(DownloadProvider.titleCandidates('Me at the zoo'), [
+        'Me at the zoo',
+      ]);
+    });
+
+    test('matches ignoring case, accents and punctuation', () {
+      expect(
+        DownloadProvider.findDuplicate(
+          const [song],
+          const ['stairway  to heaven!'],
+        )?.id,
+        '1',
+      );
+      expect(
+        DownloadProvider.findDuplicate(
+          const [song],
+          DownloadProvider.titleCandidates('Led Zeppelin - Stairway to Heaven'),
+        )?.id,
+        '1',
+      );
+    });
+
+    test('different version or song is not a duplicate', () {
+      expect(
+        DownloadProvider.findDuplicate(const [remix], const ['High Forever']),
+        isNull,
+      );
+      expect(
+        DownloadProvider.findDuplicate(const [song], const ['Me at the zoo']),
+        isNull,
+      );
+    });
+
+    test('empty candidates never match', () {
+      expect(DownloadProvider.findDuplicate(const [song], const ['']), isNull);
     });
   });
 }

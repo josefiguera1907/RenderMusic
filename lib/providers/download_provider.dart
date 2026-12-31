@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/song.dart';
 import '../models/ssh_config.dart';
 import '../services/sftp_service.dart';
+import '../services/subsonic_api.dart';
 import '../services/ytdl_service.dart';
 import '../services/yt_music_service.dart';
 
@@ -25,7 +27,10 @@ class DownloadProvider extends ChangeNotifier {
   YtdlNaming _naming = YtdlNaming.songTitle;
   bool _embedCover = true;
   bool _musicTags = true;
+  bool _skipDuplicates = true;
   YtdlToolPaths? _tools;
+  String? _blocked;
+  String? _blockedUrl;
 
   DownloadStage _stage = DownloadStage.idle;
   double? _progress;
@@ -44,6 +49,9 @@ class DownloadProvider extends ChangeNotifier {
   YtdlNaming get naming => _naming;
   bool get embedCover => _embedCover;
   bool get musicTags => _musicTags;
+  bool get skipDuplicates => _skipDuplicates;
+  String? get blocked => _blocked;
+  String? get blockedUrl => _blockedUrl;
   YtdlToolPaths? get tools => _tools;
   DownloadStage get stage => _stage;
   double? get progress => _progress;
@@ -68,6 +76,7 @@ class DownloadProvider extends ChangeNotifier {
     );
     _embedCover = prefs.getBool('ytdl_cover') ?? true;
     _musicTags = prefs.getBool('ytdl_music_tags') ?? true;
+    _skipDuplicates = prefs.getBool('ytdl_skip_duplicates') ?? true;
     _tools = YtdlService.locate();
     notifyListeners();
   }
@@ -107,6 +116,60 @@ class DownloadProvider extends ChangeNotifier {
     await prefs.setBool('ytdl_music_tags', value);
   }
 
+  Future<void> setSkipDuplicates(bool value) async {
+    _skipDuplicates = value;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('ytdl_skip_duplicates', value);
+  }
+
+  static List<String> titleCandidates(String cleanTitle) {
+    final title = cleanTitle.trim();
+    final candidates = <String>[title];
+    final split = RegExp(r'^(.+?)\s+[-–—]\s+(.+)$').firstMatch(title);
+    if (split != null) {
+      final song = split.group(2)!.trim();
+      if (song.isNotEmpty && !candidates.contains(song)) candidates.add(song);
+    }
+    return candidates;
+  }
+
+  static Song? findDuplicate(List<Song> songs, List<String> candidates) {
+    final wanted = candidates
+        .map(YtMusicService.normalize)
+        .where((c) => c.isNotEmpty)
+        .toSet();
+    for (final song in songs) {
+      if (wanted.contains(YtMusicService.normalize(song.title))) return song;
+    }
+    return null;
+  }
+
+  Future<Song?> _findInLibrary(
+    SubsonicApi library,
+    List<String> candidates,
+  ) async {
+    for (final candidate in candidates) {
+      if (candidate.trim().length < 2) continue;
+      try {
+        _status = 'Checking your library...';
+        notifyListeners();
+        final songs = await library.search(
+          candidate,
+          artistCount: 0,
+          albumCount: 0,
+          songCount: 30,
+        );
+        final hit = findDuplicate(songs, candidates);
+        if (hit != null) return hit;
+      } catch (e) {
+        _appendLog('Library check skipped: $e');
+        return null;
+      }
+    }
+    return null;
+  }
+
   void clearError() {
     _error = null;
     notifyListeners();
@@ -139,7 +202,11 @@ class DownloadProvider extends ChangeNotifier {
     }
   }
 
-  Future<List<String>> start(String url) async {
+  Future<List<String>> start(
+    String url, {
+    SubsonicApi? library,
+    bool force = false,
+  }) async {
     if (isBusy) return const [];
     final tools = _tools;
     if (tools == null) {
@@ -150,6 +217,8 @@ class DownloadProvider extends ChangeNotifier {
 
     _cancelled = false;
     _error = null;
+    _blocked = null;
+    _blockedUrl = null;
     _log.clear();
     _progress = null;
     _stage = DownloadStage.downloading;
@@ -163,6 +232,22 @@ class DownloadProvider extends ChangeNotifier {
       if (_cancelled) {
         _status = 'Cancelled';
         return const [];
+      }
+      if (_skipDuplicates && !force && library != null) {
+        final existing = await _checkLibrary(library, url, tools, music?.title);
+        if (_cancelled) {
+          _status = 'Cancelled';
+          return const [];
+        }
+        if (existing != null) {
+          _blocked =
+              'Already in your library: "${existing.title}" '
+              'by ${existing.artist}';
+          _blockedUrl = url;
+          _status = 'Skipped: already in your library';
+          _appendLog(_blocked!);
+          return const [];
+        }
       }
       final coverPath = _embedCover
           ? await _downloadCover(music?.song?.coverUrl, dir)
@@ -216,6 +301,7 @@ class DownloadProvider extends ChangeNotifier {
       notifyListeners();
 
       final uploaded = <String>[];
+      final skipped = <String>[];
       for (final file in files) {
         final name = file.uri.pathSegments.last;
         _status = 'Uploading $name...';
@@ -223,6 +309,7 @@ class DownloadProvider extends ChangeNotifier {
         final result = await _sftp.upload(
           config: _sshConfig,
           file: file,
+          overwrite: force,
           onProgress: (sent, total) {
             final percent = total == 0 ? 0.0 : sent / total;
             _progress = percent;
@@ -230,17 +317,30 @@ class DownloadProvider extends ChangeNotifier {
             notifyListeners();
           },
         );
-        uploaded.add(result.remotePath);
-        _appendLog('Uploaded to ${result.remotePath}');
         if (result.newHostKey != null) {
           await saveSshConfig(
             _sshConfig.copyWith(knownHostKey: result.newHostKey),
           );
         }
+        if (result.skipped) {
+          skipped.add(result.remotePath);
+          _appendLog('Already on the server: ${result.remotePath}');
+          continue;
+        }
+        uploaded.add(result.remotePath);
+        _appendLog('Uploaded to ${result.remotePath}');
       }
 
-      _status = 'Done: ${uploaded.length} file(s) uploaded';
       _progress = null;
+      if (uploaded.isEmpty && skipped.isNotEmpty) {
+        _blocked = 'Already on the server: ${skipped.first}';
+        _blockedUrl = url;
+        _status = 'Skipped: already on the server';
+      } else {
+        _status =
+            'Done: ${uploaded.length} file(s) uploaded'
+            '${skipped.isEmpty ? '' : ', ${skipped.length} skipped (already on the server)'}';
+      }
       return uploaded;
     } on YtdlException catch (e) {
       if (_cancelled) {
@@ -270,6 +370,29 @@ class DownloadProvider extends ChangeNotifier {
     _cancelled = true;
     _process?.kill();
     notifyListeners();
+  }
+
+  Future<Song?> _checkLibrary(
+    SubsonicApi library,
+    String url,
+    YtdlToolPaths tools,
+    String? title,
+  ) async {
+    var knownTitle = title;
+    if (knownTitle == null || knownTitle.isEmpty) {
+      try {
+        final info = await _ytdl.fetchInfo(url, tools);
+        knownTitle = info['title'] as String?;
+      } catch (e) {
+        _appendLog('Library check skipped: $e');
+        return null;
+      }
+    }
+    if (knownTitle == null || knownTitle.isEmpty) return null;
+    final clean = YtdlService.previewTitle(title: knownTitle).title;
+    final candidates = titleCandidates(clean);
+    _appendLog('Checking library for "$clean"');
+    return _findInLibrary(library, candidates);
   }
 
   Future<String> _downloadsDir() async {
