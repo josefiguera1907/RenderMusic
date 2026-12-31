@@ -144,89 +144,101 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
         ? auth.api!.getCoverArtUrl(widget.album.coverArtId, size: 500)
         : '';
 
+    final narrow = MediaQuery.sizeOf(context).width < 640;
+    final cover = Container(
+      width: 200,
+      height: 200,
+      decoration: BoxDecoration(
+        color: AppTheme.card,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(96),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: coverUrl.isNotEmpty
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                coverUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (a, b, c) => _coverFallback(),
+              ),
+            )
+          : _coverFallback(),
+    );
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'ALBUM',
+          style: TextStyle(
+            color: AppTheme.subtext,
+            fontSize: 11,
+            letterSpacing: 1.5,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          widget.album.name,
+          style: TextStyle(
+            color: AppTheme.white,
+            fontSize: narrow ? 26 : 34,
+            fontWeight: FontWeight.bold,
+            height: 1.1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          [
+            widget.album.artist,
+            widget.album.year?.toString(),
+          ].whereType<String>().join(' • '),
+          style: TextStyle(color: AppTheme.light, fontSize: 14),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          '${_songs.length} songs, ${_formatDuration(_totalSeconds)}',
+          style: TextStyle(color: AppTheme.subtext, fontSize: 13),
+        ),
+        const SizedBox(height: 20),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            ElevatedButton.icon(
+              onPressed: _playAll,
+              icon: const Icon(Icons.play_arrow_rounded, size: 22),
+              label: const Text('Play'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _playShuffled,
+              icon: const Icon(Icons.shuffle_rounded, size: 18),
+              label: const Text('Shuffle'),
+            ),
+          ],
+        ),
+      ],
+    );
+    if (narrow) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Center(child: cover),
+          const SizedBox(height: 16),
+          info,
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 200,
-          height: 200,
-          decoration: BoxDecoration(
-            color: AppTheme.card,
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withAlpha(96),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: coverUrl.isNotEmpty
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Image.network(
-                    coverUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (a, b, c) => _coverFallback(),
-                  ),
-                )
-              : _coverFallback(),
-        ),
+        cover,
         const SizedBox(width: 24),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'ALBUM',
-                style: TextStyle(
-                  color: AppTheme.subtext,
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.album.name,
-                style: TextStyle(
-                  color: AppTheme.white,
-                  fontSize: 34,
-                  fontWeight: FontWeight.bold,
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                [
-                  widget.album.artist,
-                  widget.album.year?.toString(),
-                ].whereType<String>().join(' • '),
-                style: TextStyle(color: AppTheme.light, fontSize: 14),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${_songs.length} songs, ${_formatDuration(_totalSeconds)}',
-                style: TextStyle(color: AppTheme.subtext, fontSize: 13),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: _playAll,
-                    icon: const Icon(Icons.play_arrow_rounded, size: 22),
-                    label: const Text('Play'),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: _playShuffled,
-                    icon: const Icon(Icons.shuffle_rounded, size: 18),
-                    label: const Text('Shuffle'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: info),
       ],
     );
   }
@@ -263,27 +275,29 @@ class _AlbumDetailScreenState extends State<AlbumDetailScreen> {
               ),
             ),
           ),
-          Expanded(
-            flex: 3,
-            child: Text(
-              'ARTIST',
+          if (MediaQuery.sizeOf(context).width >= 600) ...[
+            Expanded(
+              flex: 3,
+              child: Text(
+                'ARTIST',
+                style: TextStyle(
+                  color: AppTheme.subtext,
+                  fontSize: 11,
+                  letterSpacing: 1,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              'TIME',
               style: TextStyle(
                 color: AppTheme.subtext,
                 fontSize: 11,
                 letterSpacing: 1,
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Text(
-            'TIME',
-            style: TextStyle(
-              color: AppTheme.subtext,
-              fontSize: 11,
-              letterSpacing: 1,
-            ),
-          ),
-          const SizedBox(width: 40),
+            const SizedBox(width: 40),
+          ],
         ],
       ),
     );

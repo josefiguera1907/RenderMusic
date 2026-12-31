@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -380,8 +381,10 @@ class _HostSectionState extends State<_HostSection> {
           onChanged: jam.setEveryoneControls,
         ),
         Text(
-          'If nobody can connect, allow RenderMusic in the Windows firewall '
-          '(private networks).',
+          Platform.isAndroid
+              ? 'Others on the same Wi-Fi network can join with this link.'
+              : 'If nobody can connect, allow RenderMusic in the Windows '
+                    'firewall (private networks).',
           style: TextStyle(color: AppTheme.subtext, fontSize: 11),
         ),
       ],
@@ -583,22 +586,28 @@ class _Reactions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final recent = jam.liveReactions;
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final emoji in JamProvider.reactionEmoji)
-          Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: ActionChip(
-              label: Text(emoji, style: TextStyle(fontSize: 18)),
-              backgroundColor: AppTheme.hover,
-              onPressed: () => jam.react(emoji),
-            ),
-          ),
-        const Spacer(),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final emoji in JamProvider.reactionEmoji)
+              ActionChip(
+                label: Text(emoji, style: TextStyle(fontSize: 18)),
+                backgroundColor: AppTheme.hover,
+                onPressed: () => jam.react(emoji),
+              ),
+          ],
+        ),
         if (recent.isNotEmpty)
-          Text(
-            '${recent.first.emoji}  ${recent.first.from}',
-            style: TextStyle(color: AppTheme.light, fontSize: 12),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${recent.first.emoji}  ${recent.first.from}',
+              style: TextStyle(color: AppTheme.light, fontSize: 12),
+            ),
           ),
       ],
     );

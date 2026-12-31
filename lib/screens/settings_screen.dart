@@ -64,7 +64,10 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Consumer<AuthProvider>(
             builder: (context, auth, _) {
-              return Row(
+              return Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (auth.isAdmin)
                     ElevatedButton.icon(
@@ -76,7 +79,6 @@ class SettingsScreen extends StatelessWidget {
                         library.isScanning ? 'Scanning...' : 'Refresh Library',
                       ),
                     ),
-                  if (auth.isAdmin) const SizedBox(width: 12),
                   OutlinedButton.icon(
                     onPressed: () {
                       _showDisconnectDialog(context);
@@ -322,29 +324,27 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _urlController,
-                          enabled: !busy,
-                          style: TextStyle(color: AppTheme.white),
-                          decoration: InputDecoration(
-                            labelText: 'YouTube URL',
-                            hintText: 'https://www.youtube.com/watch?v=...',
-                            prefixIcon: Icon(
-                              Icons.link_rounded,
-                              color: AppTheme.subtext,
-                            ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final narrow = constraints.maxWidth < 520;
+                      final urlField = TextField(
+                        controller: _urlController,
+                        enabled: !busy,
+                        style: TextStyle(color: AppTheme.white),
+                        decoration: InputDecoration(
+                          labelText: 'YouTube URL',
+                          hintText: 'https://www.youtube.com/watch?v=...',
+                          prefixIcon: Icon(
+                            Icons.link_rounded,
+                            color: AppTheme.subtext,
                           ),
-                          keyboardType: TextInputType.url,
-                          onSubmitted: (_) {
-                            if (!busy) _start();
-                          },
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Tooltip(
+                        keyboardType: TextInputType.url,
+                        onSubmitted: (_) {
+                          if (!busy) _start();
+                        },
+                      );
+                      final quality = Tooltip(
                         message: 'MP3 bitrate',
                         child: DropdownButton<String>(
                           value: download.audioQuality,
@@ -363,9 +363,8 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
                                   }
                                 },
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Tooltip(
+                      );
+                      final naming = Tooltip(
                         message: 'How the MP3 file is named',
                         child: DropdownButton<YtdlNaming>(
                           value: download.naming,
@@ -387,19 +386,40 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
                                   }
                                 },
                         ),
-                      ),
-                    ],
+                      );
+                      if (narrow) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            urlField,
+                            const SizedBox(height: 12),
+                            Row(children: [quality, const Spacer(), naming]),
+                          ],
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: urlField),
+                          const SizedBox(width: 12),
+                          quality,
+                          const SizedBox(width: 12),
+                          naming,
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
-                  Row(
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       ElevatedButton.icon(
                         onPressed: busy || !toolsReady ? null : _start,
                         icon: Icon(Icons.download_rounded, size: 18),
                         label: Text(busy ? 'Working...' : 'Download & upload'),
                       ),
-                      if (stage == DownloadStage.downloading) ...[
-                        const SizedBox(width: 12),
+                      if (stage == DownloadStage.downloading)
                         OutlinedButton.icon(
                           onPressed: download.cancel,
                           icon: Icon(Icons.close_rounded, size: 18),
@@ -409,18 +429,11 @@ class _YoutubeSectionState extends State<_YoutubeSection> {
                             side: BorderSide(color: Colors.red),
                           ),
                         ),
-                      ],
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'File name: $namingExample.mp3',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppTheme.subtext,
-                            fontSize: 12,
-                          ),
-                        ),
+                      Text(
+                        'File name: $namingExample.mp3',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: AppTheme.subtext, fontSize: 12),
                       ),
                     ],
                   ),
@@ -693,34 +706,47 @@ class _SshConfigDialogState extends State<_SshConfigDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: TextField(
-                      controller: _host,
-                      style: TextStyle(color: AppTheme.white),
-                      decoration: InputDecoration(
-                        labelText: 'Host',
-                        prefixIcon: Icon(
-                          Icons.dns_rounded,
-                          color: AppTheme.subtext,
-                        ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final hostField = TextField(
+                    controller: _host,
+                    style: TextStyle(color: AppTheme.white),
+                    decoration: InputDecoration(
+                      labelText: 'Host',
+                      prefixIcon: Icon(
+                        Icons.dns_rounded,
+                        color: AppTheme.subtext,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 1,
+                  );
+                  final portField = SizedBox(
+                    width: 110,
                     child: TextField(
                       controller: _port,
                       style: TextStyle(color: AppTheme.white),
                       decoration: InputDecoration(labelText: 'Port'),
                       keyboardType: TextInputType.number,
                     ),
-                  ),
-                ],
+                  );
+                  if (constraints.maxWidth < 380) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        hostField,
+                        const SizedBox(height: 12),
+                        portField,
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: hostField),
+                      const SizedBox(width: 12),
+                      portField,
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 16),
               TextField(

@@ -45,13 +45,14 @@ class _JamButtonState extends State<JamButton> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        AnimatedOpacity(
-          opacity: reaction == null ? 0 : 1,
-          duration: const Duration(milliseconds: 300),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 250),
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
           child: reaction == null
-              ? const SizedBox(width: 40)
+              ? const SizedBox(width: 0, height: 0)
               : SizedBox(
-                  width: 40,
+                  width: 44,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

@@ -162,12 +162,14 @@ class SongTile extends StatelessWidget {
                   const SizedBox(width: 12),
 
                   // Duration
-                  Text(
-                    song.durationText,
-                    style: TextStyle(color: AppTheme.subtext, fontSize: 12),
-                  ),
-
-                  const SizedBox(width: 8),
+                  if (!jam.isActive &&
+                      MediaQuery.sizeOf(context).width >= 600) ...[
+                    Text(
+                      song.durationText,
+                      style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
 
                   if (jam.isActive)
                     IconButton(

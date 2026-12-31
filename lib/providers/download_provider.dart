@@ -9,6 +9,7 @@ import '../models/song.dart';
 import '../models/ssh_config.dart';
 import '../services/sftp_service.dart';
 import '../services/subsonic_api.dart';
+import '../services/ytdl_runner.dart';
 import '../services/ytdl_service.dart';
 import '../services/yt_music_service.dart';
 
@@ -37,7 +38,7 @@ class DownloadProvider extends ChangeNotifier {
   String _status = '';
   String? _error;
   final List<String> _log = [];
-  Process? _process;
+  YtdlRunHandle? _runHandle;
   bool _cancelled = false;
 
   DownloadProvider() {
@@ -275,9 +276,9 @@ class DownloadProvider extends ChangeNotifier {
           notifyListeners();
         },
         onLog: _appendLog,
-        onStarted: (process) => _process = process,
+        onStarted: (handle) => _runHandle = handle,
       );
-      _process = null;
+      _runHandle = null;
       if (_cancelled) {
         _status = 'Cancelled';
         return const [];
@@ -359,7 +360,7 @@ class DownloadProvider extends ChangeNotifier {
       _status = 'Failed';
       return const [];
     } finally {
-      _process = null;
+      _runHandle = null;
       _stage = DownloadStage.idle;
       notifyListeners();
     }
@@ -368,7 +369,8 @@ class DownloadProvider extends ChangeNotifier {
   void cancel() {
     if (_stage != DownloadStage.downloading) return;
     _cancelled = true;
-    _process?.kill();
+    _runHandle?.cancel();
+    _runHandle = null;
     notifyListeners();
   }
 

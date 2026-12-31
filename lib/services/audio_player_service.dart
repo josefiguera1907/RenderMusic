@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:media_kit/media_kit.dart';
 
 import '../models/song.dart';
+import 'player_engine.dart';
+
+export 'player_engine.dart' show EngineTrack;
 
 enum PlayerRepeatMode { off, all, one }
 
 class AudioPlayerService {
-  late final Player _player;
+  final PlayerEngine _engine = createPlayerEngine();
   List<Song> _queue = [];
   int _currentIndex = -1;
   bool _isShuffled = false;
@@ -16,11 +18,7 @@ class AudioPlayerService {
   String _baseUrl = '';
   String _authParams = '';
 
-  AudioPlayerService() {
-    _player = Player();
-  }
-
-  Player get player => _player;
+  PlayerEngine get engine => _engine;
   List<Song> get queue => _queue;
   int get currentIndex => _currentIndex;
   Song? get currentSong => _currentIndex >= 0 && _currentIndex < _queue.length
@@ -29,18 +27,14 @@ class AudioPlayerService {
   bool get isShuffled => _isShuffled;
   PlayerRepeatMode get repeatMode => _repeatMode;
 
-  Stream<Duration> get positionStream => _player.stream.position;
-  Stream<Duration?> get durationStream =>
-      _player.stream.duration.map((d) => d > Duration.zero ? d : null);
-  Stream<bool> get playingStream => _player.stream.playing;
+  Stream<Duration> get positionStream => _engine.positionStream;
+  Stream<Duration?> get durationStream => _engine.durationStream;
+  Stream<bool> get playingStream => _engine.playingStream;
+  Stream<bool> get completedStream => _engine.completedStream;
 
-  Duration get position => _player.state.position;
-  Duration? get duration {
-    final d = _player.state.duration;
-    return d > Duration.zero ? d : null;
-  }
-
-  bool get playing => _player.state.playing;
+  Duration get position => _engine.position;
+  Duration? get duration => _engine.duration;
+  bool get playing => _engine.playing;
 
   void configure({required String baseUrl, required String authParams}) {
     _baseUrl = baseUrl.replaceAll(RegExp(r'/+$'), '');
@@ -49,6 +43,23 @@ class AudioPlayerService {
 
   String _streamUrl(String songId) {
     return '$_baseUrl/rest/stream?id=$songId&$_authParams';
+  }
+
+  EngineTrack _track(Song song) {
+    final cover = song.coverArtId;
+    return EngineTrack(
+      url: _streamUrl(song.id),
+      id: song.id,
+      title: song.title,
+      artist: song.artist,
+      album: song.album,
+      artUrl: cover == null
+          ? null
+          : '$_baseUrl/rest/getCoverArt?id=$cover&$_authParams&size=300',
+      duration: song.duration == null
+          ? null
+          : Duration(seconds: song.duration!),
+    );
   }
 
   Future<void> playSong(Song song, {List<Song>? queue, int? index}) async {
@@ -71,14 +82,14 @@ class AudioPlayerService {
       _currentIndex = 0;
     }
     debugPrint('[Player] Playing: ${song.title}');
-    await _player.open(Media(_streamUrl(song.id)));
+    await _engine.open(_track(song));
   }
 
   Future<void> playAtIndex(int index) async {
     if (index < 0 || index >= _queue.length) return;
     _currentIndex = index;
     debugPrint('[Player] Playing at index $index: ${_queue[index].title}');
-    await _player.open(Media(_streamUrl(_queue[index].id)));
+    await _engine.open(_track(_queue[index]));
   }
 
   Future<void> openAt(
@@ -90,37 +101,29 @@ class AudioPlayerService {
   }) async {
     _queue = List.from(queue);
     _currentIndex = index;
-    await _player.open(Media(_streamUrl(song.id)), play: false);
-    if (position > Duration.zero) {
-      try {
-        await _player.seek(position);
-      } catch (_) {}
-    }
-    if (autoplay) {
-      await _player.play();
-    } else {
-      await _player.pause();
-    }
+    await _engine.open(_track(song), startAt: position, autoplay: autoplay);
   }
 
-  Future<void> setRate(double rate) => _player.setRate(rate);
+  Future<void> setRate(double rate) => _engine.setRate(rate);
 
-  Future<void> play() async => _player.play();
-  Future<void> pause() async => _player.pause();
+  Future<void> setVolume(double volume) => _engine.setVolume(volume);
+
+  Future<void> play() => _engine.play();
+  Future<void> pause() => _engine.pause();
   Future<void> togglePlay() async {
-    if (_player.state.playing) {
-      await _player.pause();
+    if (_engine.playing) {
+      await _engine.pause();
     } else {
-      await _player.play();
+      await _engine.play();
     }
   }
 
   Future<void> stop() async {
-    await _player.stop();
+    await _engine.stop();
     _currentIndex = -1;
   }
 
-  Future<void> seek(Duration position) async => _player.seek(position);
+  Future<void> seek(Duration position) => _engine.seek(position);
 
   Future<void> next() async {
     if (_queue.isEmpty) return;
@@ -134,8 +137,8 @@ class AudioPlayerService {
 
   Future<void> previous() async {
     if (_queue.isEmpty) return;
-    if (_player.state.position.inSeconds > 3) {
-      await _player.seek(Duration.zero);
+    if (_engine.position.inSeconds > 3) {
+      await _engine.seek(Duration.zero);
     } else if (_currentIndex > 0) {
       await playAtIndex(_currentIndex - 1);
     }
@@ -183,7 +186,5 @@ class AudioPlayerService {
         .values[(_repeatMode.index + 1) % PlayerRepeatMode.values.length];
   }
 
-  Future<void> dispose() async {
-    await _player.dispose();
-  }
+  Future<void> dispose() => _engine.dispose();
 }

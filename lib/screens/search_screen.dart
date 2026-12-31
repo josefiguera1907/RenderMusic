@@ -124,7 +124,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       song: _results[index],
                       index: index,
                       playlist: _results,
-                      showAlbum: true,
+                      showAlbum: MediaQuery.sizeOf(context).width >= 600,
                       showArtist: true,
                     );
                   },

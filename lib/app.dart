@@ -129,41 +129,147 @@ class _MainShellState extends State<MainShell> {
     });
   }
 
+  void _select(SidebarSection section) {
+    setState(() {
+      _currentSection = section;
+      _detail = null;
+    });
+  }
+
+  int get _mobileIndex => switch (_currentSection) {
+    SidebarSection.home => 0,
+    SidebarSection.search => 1,
+    SidebarSection.library => 2,
+    SidebarSection.playlists => 3,
+    _ => 4,
+  };
+
+  void _showMore() {
+    const sections = [
+      (SidebarSection.albums, Icons.album_rounded, 'Albums'),
+      (SidebarSection.artists, Icons.person_rounded, 'Artists'),
+      (SidebarSection.settings, Icons.settings_rounded, 'Settings'),
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.card,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (section, icon, label) in sections)
+              ListTile(
+                leading: Icon(icon, color: AppTheme.white),
+                title: Text(
+                  label,
+                  style: TextStyle(color: AppTheme.white, fontSize: 14),
+                ),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _select(section);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _mobileSelect(int index) {
+    switch (index) {
+      case 0:
+        _select(SidebarSection.home);
+      case 1:
+        _select(SidebarSection.search);
+      case 2:
+        _select(SidebarSection.library);
+      case 3:
+        _select(SidebarSection.playlists);
+      default:
+        _showMore();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Column(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Sidebar(
-                  currentSection: _currentSection,
-                  onSectionChanged: (section) {
-                    setState(() {
-                      _currentSection = section;
-                      _detail = null;
-                    });
-                  },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final mobile = constraints.maxWidth < 720;
+        final content = Stack(
+          children: [
+            Positioned.fill(child: _detail ?? _buildScreen()),
+            if (!mobile)
+              Positioned(top: 12, right: 16, child: _CurrentUserBadge()),
+          ],
+        );
+        final scaffold = mobile
+            ? Scaffold(
+                backgroundColor: AppTheme.black,
+                body: Column(
+                  children: [
+                    Expanded(child: SafeArea(bottom: false, child: content)),
+                    const PlayerBar(),
+                  ],
                 ),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(child: _detail ?? _buildScreen()),
-                      Positioned(
-                        top: 12,
-                        right: 16,
-                        child: _CurrentUserBadge(),
-                      ),
+                bottomNavigationBar: Container(
+                  color: AppTheme.dark,
+                  child: NavigationBar(
+                    backgroundColor: AppTheme.dark,
+                    indicatorColor: AppTheme.green.withAlpha(50),
+                    surfaceTintColor: Colors.transparent,
+                    selectedIndex: _mobileIndex,
+                    onDestinationSelected: _mobileSelect,
+                    destinations: [
+                      for (final (icon, selected, label) in [
+                        (Icons.home_rounded, Icons.home_rounded, 'Home'),
+                        (Icons.search_rounded, Icons.search_rounded, 'Search'),
+                        (
+                          Icons.library_music_outlined,
+                          Icons.library_music_rounded,
+                          'Library',
+                        ),
+                        (
+                          Icons.queue_music_outlined,
+                          Icons.queue_music_rounded,
+                          'Playlists',
+                        ),
+                        (Icons.menu_rounded, Icons.menu_rounded, 'More'),
+                      ])
+                        NavigationDestination(
+                          icon: Icon(icon, color: AppTheme.subtext),
+                          selectedIcon: Icon(selected, color: AppTheme.green),
+                          label: label,
+                        ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          const PlayerBar(),
-        ],
-      ),
+              )
+            : Scaffold(
+                body: Column(
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Sidebar(
+                            currentSection: _currentSection,
+                            onSectionChanged: _select,
+                          ),
+                          Expanded(child: content),
+                        ],
+                      ),
+                    ),
+                    const PlayerBar(),
+                  ],
+                ),
+              );
+        return PopScope(
+          canPop: _detail == null,
+          onPopInvokedWithResult: (didPop, result) {
+            if (!didPop) setState(() => _detail = null);
+          },
+          child: scaffold,
+        );
+      },
     );
   }
 }

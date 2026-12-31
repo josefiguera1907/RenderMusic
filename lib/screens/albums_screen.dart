@@ -72,7 +72,7 @@ class AlbumsScreen extends StatelessWidget {
                         builder: (context, constraints) {
                           final crossAxisCount = (constraints.maxWidth / 200)
                               .floor()
-                              .clamp(3, 6);
+                              .clamp(2, 6);
                           return GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),

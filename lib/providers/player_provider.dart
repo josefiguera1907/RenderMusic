@@ -118,6 +118,8 @@ class PlayerProvider extends ChangeNotifier {
   }
 
   PlayerProvider() {
+    _service.engine.onSkipNext = () => next();
+    _service.engine.onSkipPrevious = () => previous();
     _positionSub = _service.positionStream.listen((pos) {
       _position = pos;
       notifyListeners();
@@ -130,7 +132,7 @@ class PlayerProvider extends ChangeNotifier {
       _duration = _service.duration;
       notifyListeners();
     });
-    _completionSub = _service.player.stream.completed.listen((completed) {
+    _completionSub = _service.completedStream.listen((completed) {
       if (!completed) return;
       if (_jamControl != null) return;
       debugPrint('[PlayerProvider] Track completed');
@@ -195,7 +197,7 @@ class PlayerProvider extends ChangeNotifier {
 
   void setVolume(double volume) {
     _volume = volume;
-    _service.player.setVolume(volume * 100);
+    _service.setVolume(volume * 100);
     notifyListeners();
   }
 

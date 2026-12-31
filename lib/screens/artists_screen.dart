@@ -67,7 +67,7 @@ class ArtistsScreen extends StatelessWidget {
                         builder: (context, constraints) {
                           final crossAxisCount = (constraints.maxWidth / 180)
                               .floor()
-                              .clamp(3, 8);
+                              .clamp(2, 8);
                           return GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),

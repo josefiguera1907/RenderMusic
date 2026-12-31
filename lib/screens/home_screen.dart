@@ -202,7 +202,7 @@ class HomeScreen extends StatelessWidget {
                 song: song,
                 index: index,
                 playlist: library.starredSongs,
-                showAlbum: true,
+                showAlbum: MediaQuery.sizeOf(context).width >= 600,
               );
             }),
             const SizedBox(height: 32),
@@ -246,7 +246,7 @@ class _AlbumGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final crossAxisCount = (constraints.maxWidth / 200).floor().clamp(3, 6);
+        final crossAxisCount = (constraints.maxWidth / 200).floor().clamp(2, 6);
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),

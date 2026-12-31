@@ -1,23 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-class YtdlToolPaths {
-  final String ytdlp;
-  final String? ffmpegDir;
+import 'ytdl_runner.dart';
+import 'ytdl_tools.dart';
 
-  const YtdlToolPaths({required this.ytdlp, this.ffmpegDir});
-
-  bool get hasFfmpeg => ffmpegDir != null;
-}
-
-class YtdlException implements Exception {
-  final String message;
-
-  const YtdlException(this.message);
-
-  @override
-  String toString() => message;
-}
+export 'ytdl_tools.dart';
 
 class YtdlProgress {
   final double? fraction;
@@ -167,6 +154,7 @@ class YtdlService {
   );
 
   static YtdlToolPaths? locate() {
+    if (Platform.isAndroid) return YtdlToolPaths.android;
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final sep = Platform.pathSeparator;
     final ext = Platform.isWindows ? '.exe' : '';
@@ -182,12 +170,9 @@ class YtdlService {
     return null;
   }
 
-  static Map<String, String> _environment(YtdlToolPaths tools) {
-    final env = Map<String, String>.from(Platform.environment);
-    env['PYTHONUTF8'] = '1';
-    env['PYTHONIOENCODING'] = 'utf-8';
-    if (tools.ffmpegDir != null) _prependPath(env, tools.ffmpegDir!);
-    return env;
+  static YtdlRunner runnerFor(YtdlToolPaths tools) {
+    if (tools.embedded) return AndroidYtdlRunner();
+    return ProcessYtdlRunner(tools);
   }
 
   static String _templateLiteral(String value) {
@@ -208,57 +193,6 @@ class YtdlService {
     ];
   }
 
-  static String ffmpegPath(YtdlToolPaths tools) {
-    final dir = tools.ffmpegDir;
-    if (dir == null) return 'ffmpeg';
-    return '$dir${Platform.pathSeparator}ffmpeg${Platform.isWindows ? '.exe' : ''}';
-  }
-
-  Future<void> embedCover(
-    File audio,
-    String coverPath,
-    YtdlToolPaths tools,
-  ) async {
-    final temp = File('${audio.path}.temp.${audio.path.split('.').last}');
-    final process = await Process.start(ffmpegPath(tools), [
-      '-y',
-      '-hide_banner',
-      '-loglevel',
-      'error',
-      '-i',
-      audio.path,
-      '-i',
-      coverPath,
-      '-c',
-      'copy',
-      '-map',
-      '0:0',
-      '-map',
-      '1:0',
-      '-write_id3v1',
-      '1',
-      '-id3v2_version',
-      '3',
-      '-metadata:s:v',
-      'title=Album cover',
-      '-metadata:s:v',
-      'comment=Cover (front)',
-      temp.path,
-    ]);
-    final errors = await process.stderr
-        .transform(const Utf8Decoder(allowMalformed: true))
-        .transform(const LineSplitter())
-        .join('\n');
-    final exitCode = await process.exitCode;
-    if (exitCode != 0 || !temp.existsSync()) {
-      if (temp.existsSync()) temp.deleteSync();
-      throw YtdlException(
-        'ffmpeg could not embed the cover (${errors.trim()})',
-      );
-    }
-    temp.renameSync(audio.path);
-  }
-
   static List<String> albumFallbackArgs(String album) {
     return [
       '--parse-metadata',
@@ -267,26 +201,63 @@ class YtdlService {
     ];
   }
 
+  Future<void> embedCover(
+    File audio,
+    String coverPath,
+    YtdlToolPaths tools,
+  ) async {
+    final temp = File('${audio.path}.temp.${audio.path.split('.').last}');
+    final errors = <String>[];
+    final exitCode = await runnerFor(tools).ffmpeg(
+      [
+        '-y',
+        '-hide_banner',
+        '-loglevel',
+        'error',
+        '-i',
+        audio.path,
+        '-i',
+        coverPath,
+        '-c',
+        'copy',
+        '-map',
+        '0:0',
+        '-map',
+        '1:0',
+        '-write_id3v1',
+        '1',
+        '-id3v2_version',
+        '3',
+        '-metadata:s:v',
+        'title=Album cover',
+        '-metadata:s:v',
+        'comment=Cover (front)',
+        temp.path,
+      ],
+      id: 'cover-${DateTime.now().microsecondsSinceEpoch}',
+      onOutput: errors.add,
+    );
+    if (exitCode != 0 || !temp.existsSync()) {
+      if (temp.existsSync()) temp.deleteSync();
+      throw YtdlException(
+        'ffmpeg could not embed the cover (${errors.join(' ').trim()})',
+      );
+    }
+    temp.renameSync(audio.path);
+  }
+
   Future<Map<String, dynamic>> fetchInfo(
     String url,
     YtdlToolPaths tools,
   ) async {
-    final process = await Process.start(tools.ytdlp, [
-      '-j',
-      '--no-warnings',
-      '--no-playlist',
-      url,
-    ], environment: _environment(tools));
-    final decoder = const Utf8Decoder(allowMalformed: true);
-    final lines = await process.stdout
-        .transform(decoder)
-        .transform(const LineSplitter())
-        .toList();
-    final errors = await process.stderr
-        .transform(decoder)
-        .transform(const LineSplitter())
-        .toList();
-    final exitCode = await process.exitCode;
+    final lines = <String>[];
+    final errors = <String>[];
+    final exitCode = await runnerFor(tools).run(
+      ['-j', '--no-warnings', '--no-playlist', url],
+      id: 'info-${DateTime.now().microsecondsSinceEpoch}',
+      onOut: lines.add,
+      onError: errors.add,
+    );
     final jsonLine = lines.firstWhere(
       (l) => l.startsWith('{'),
       orElse: () => '',
@@ -312,7 +283,7 @@ class YtdlService {
     bool Function()? isCancelled,
     void Function(YtdlProgress progress)? onProgress,
     void Function(String line)? onLog,
-    void Function(Process process)? onStarted,
+    void Function(YtdlRunHandle handle)? onStarted,
   }) async {
     await Directory(outputDir).create(recursive: true);
 
@@ -348,15 +319,20 @@ class YtdlService {
       url,
     ];
 
-    final env = _environment(tools);
+    final runner = runnerFor(tools);
+    try {
+      await runner.ensureReady();
+    } on YtdlException catch (e) {
+      onLog?.call(e.message);
+      rethrow;
+    }
 
     final since = DateTime.now();
     for (var attempt = 1; ; attempt++) {
       try {
         return await _runOnce(
-          tools,
+          runner,
           args,
-          env,
           outputDir,
           since,
           onProgress,
@@ -377,29 +353,26 @@ class YtdlService {
   }
 
   static Future<List<File>> _runOnce(
-    YtdlToolPaths tools,
+    YtdlRunner runner,
     List<String> args,
-    Map<String, String> env,
     String outputDir,
     DateTime since,
     void Function(YtdlProgress progress)? onProgress,
     void Function(String line)? onLog,
-    void Function(Process process)? onStarted,
+    void Function(YtdlRunHandle handle)? onStarted,
   ) async {
-    final process = await Process.start(tools.ytdlp, args, environment: env);
-    onStarted?.call(process);
-
+    final id = 'run-${DateTime.now().microsecondsSinceEpoch}';
     final printedPaths = <String>[];
     final errorLines = <String>[];
-    final decoder = const Utf8Decoder(allowMalformed: true);
 
-    Future<void> readStdout() async {
-      await for (final line
-          in process.stdout
-              .transform(decoder)
-              .transform(const LineSplitter())) {
+    onStarted?.call(YtdlRunHandle(() => runner.cancel(id)));
+
+    final exitCode = await runner.run(
+      args,
+      id: id,
+      onOut: (line) {
         final trimmed = line.trim();
-        if (trimmed.isEmpty) continue;
+        if (trimmed.isEmpty) return;
         final match = _progressLine.firstMatch(trimmed);
         if (match != null) {
           onProgress?.call(
@@ -414,23 +387,14 @@ class YtdlService {
         } else {
           printedPaths.add(trimmed);
         }
-      }
-    }
-
-    Future<void> readStderr() async {
-      await for (final line
-          in process.stderr
-              .transform(decoder)
-              .transform(const LineSplitter())) {
+      },
+      onError: (line) {
         final trimmed = line.trim();
-        if (trimmed.isEmpty) continue;
+        if (trimmed.isEmpty) return;
         errorLines.add(trimmed);
         onLog?.call(trimmed);
-      }
-    }
-
-    await Future.wait([readStdout(), readStderr()]);
-    final exitCode = await process.exitCode;
+      },
+    );
 
     if (exitCode != 0) {
       final reason = errorLines.lastWhere(
@@ -460,16 +424,5 @@ class YtdlService {
       throw const YtdlException('yt-dlp finished but no MP3 was produced');
     }
     return files;
-  }
-
-  static void _prependPath(Map<String, String> env, String dir) {
-    final key = env.keys.firstWhere(
-      (k) => k.toUpperCase() == 'PATH',
-      orElse: () => 'PATH',
-    );
-    final current = env[key];
-    env[key] = current == null || current.isEmpty
-        ? dir
-        : '$dir$Platform.pathSeparator$current';
   }
 }

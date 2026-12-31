@@ -69,11 +69,19 @@ class _PlayerBarState extends State<PlayerBar> {
   Widget build(BuildContext context) {
     return Consumer<PlayerProvider>(
       builder: (context, player, _) {
-        // Sync non-stream state from provider (queue changes, etc.)
         final song = player.currentSong ?? _currentSong;
 
         return LayoutBuilder(
           builder: (context, constraints) {
+            if (constraints.maxWidth < 600) {
+              return _MiniPlayer(
+                player: player,
+                song: song,
+                isPlaying: _isPlaying,
+                position: _position,
+                duration: _duration,
+              );
+            }
             final compact = constraints.maxWidth < 900;
 
             return Container(
@@ -82,7 +90,6 @@ class _PlayerBarState extends State<PlayerBar> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  // Song info
                   Expanded(
                     flex: compact ? 4 : 3,
                     child: song != null
@@ -97,8 +104,6 @@ class _PlayerBarState extends State<PlayerBar> {
                             ),
                           ),
                   ),
-
-                  // Controls
                   Expanded(
                     flex: 4,
                     child: _PlayerControls(
@@ -111,26 +116,220 @@ class _PlayerBarState extends State<PlayerBar> {
                       compact: compact,
                     ),
                   ),
-
-                  // Volume and Jam
                   if (!compact)
-                    Expanded(
-                      flex: 2,
-                      child: Row(
-                        children: [
-                          Expanded(child: _VolumeControl(player: player)),
-                          const JamButton(),
-                        ],
-                      ),
-                    )
-                  else
-                    const JamButton(),
+                    Expanded(flex: 2, child: _VolumeControl(player: player)),
+                  if (compact) ...[const SizedBox(width: 8), const JamButton()],
                 ],
               ),
             );
           },
         );
       },
+    );
+  }
+}
+
+class _SeekLine extends StatelessWidget {
+  final double fraction;
+  final ValueChanged<double> onSeek;
+
+  const _SeekLine({required this.fraction, required this.onSeek});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        void seek(double dx) => onSeek((dx / width).clamp(0.0, 1.0));
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) => seek(details.localPosition.dx),
+          onHorizontalDragUpdate: (details) => seek(details.localPosition.dx),
+          child: SizedBox(
+            height: 18,
+            child: Center(
+              child: Container(
+                height: 3,
+                decoration: BoxDecoration(
+                  color: AppTheme.hover,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: fraction,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.green,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MiniPlayer extends StatelessWidget {
+  final PlayerProvider player;
+  final Song? song;
+  final bool isPlaying;
+  final Duration position;
+  final Duration? duration;
+
+  const _MiniPlayer({
+    required this.player,
+    required this.song,
+    required this.isPlaying,
+    required this.position,
+    required this.duration,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = duration?.inMilliseconds ?? 0;
+    final fraction = total > 0
+        ? (position.inMilliseconds / total).clamp(0.0, 1.0)
+        : 0.0;
+    final auth = context.watch<AuthProvider>();
+    final coverUrl = song?.coverArtId != null && auth.api != null
+        ? auth.api!.getCoverArtUrl(song!.coverArtId)
+        : '';
+    final canSeek = total > 0;
+    final track = song;
+
+    return Container(
+      color: AppTheme.dark,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SeekLine(
+              fraction: fraction,
+              onSeek: (f) {
+                if (canSeek) {
+                  player.seek(Duration(milliseconds: (f * total).round()));
+                }
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 2, 6, 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(4),
+                      color: AppTheme.card,
+                    ),
+                    child: coverUrl.isNotEmpty
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: Image.network(
+                              coverUrl,
+                              fit: BoxFit.cover,
+                              gaplessPlayback: true,
+                              errorBuilder: (a, b, c) => Icon(
+                                Icons.music_note_rounded,
+                                color: AppTheme.subtext,
+                                size: 24,
+                              ),
+                            ),
+                          )
+                        : Icon(
+                            Icons.music_note_rounded,
+                            color: AppTheme.subtext,
+                            size: 24,
+                          ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: track == null
+                        ? Text(
+                            'No track playing',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppTheme.subtext,
+                              fontSize: 13,
+                            ),
+                          )
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                track.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: isPlaying
+                                      ? AppTheme.green
+                                      : AppTheme.white,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              Text(
+                                track.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppTheme.subtext,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                  const JamButton(),
+                  IconButton(
+                    icon: Icon(
+                      Icons.skip_previous_rounded,
+                      color: AppTheme.white,
+                      size: 26,
+                    ),
+                    onPressed: () => player.previous(),
+                    tooltip: 'Previous',
+                  ),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppTheme.white,
+                    ),
+                    child: IconButton(
+                      icon: Icon(
+                        isPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: AppTheme.black,
+                        size: 26,
+                      ),
+                      onPressed: () => player.togglePlay(),
+                      padding: EdgeInsets.zero,
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.skip_next_rounded,
+                      color: AppTheme.white,
+                      size: 26,
+                    ),
+                    onPressed: () => player.next(),
+                    tooltip: 'Next',
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

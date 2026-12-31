@@ -33,14 +33,19 @@ class LibraryScreen extends StatelessWidget {
             const SizedBox(height: 16),
 
             // Content
-            Expanded(child: _buildContent(library)),
+            Expanded(
+              child: _buildContent(
+                library,
+                narrow: MediaQuery.sizeOf(context).width < 600,
+              ),
+            ),
           ],
         );
       },
     );
   }
 
-  Widget _buildContent(LibraryProvider library) {
+  Widget _buildContent(LibraryProvider library, {required bool narrow}) {
     final songs = library.allSongs;
 
     if (songs.isEmpty) {
@@ -99,27 +104,29 @@ class LibraryScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              Expanded(
-                flex: 3,
-                child: Text(
-                  'ALBUM',
+              if (!narrow) ...[
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    'ALBUM',
+                    style: TextStyle(
+                      color: AppTheme.subtext,
+                      fontSize: 11,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'TIME',
                   style: TextStyle(
                     color: AppTheme.subtext,
                     fontSize: 11,
                     letterSpacing: 1,
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'TIME',
-                style: TextStyle(
-                  color: AppTheme.subtext,
-                  fontSize: 11,
-                  letterSpacing: 1,
-                ),
-              ),
-              const SizedBox(width: 40),
+                const SizedBox(width: 40),
+              ],
             ],
           ),
         ),
@@ -132,7 +139,7 @@ class LibraryScreen extends StatelessWidget {
                 song: songs[index],
                 index: index,
                 playlist: songs,
-                showAlbum: true,
+                showAlbum: !narrow,
               );
             },
           ),
