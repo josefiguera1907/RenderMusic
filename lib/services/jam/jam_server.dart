@@ -152,7 +152,7 @@ class JamServer {
         if (!hello.isCompleted) hello.complete(null);
         if (registered) _removeMember(id);
       },
-      onError: (_) {
+      onError: (e) {
         if (!hello.isCompleted) hello.complete(null);
         if (registered) _removeMember(id);
       },

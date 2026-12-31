@@ -110,6 +110,10 @@ class PlayerProvider extends ChangeNotifier {
 
   bool get isJamControlled => _jamControl != null;
 
+  static const Duration _engineTimeout = Duration(seconds: 4);
+
+  static void _ignoreTimeout() {}
+
   set jamControl(void Function(String action, [Object? arg])? handler) {
     _jamControl = handler;
     notifyListeners();
@@ -129,13 +133,15 @@ class PlayerProvider extends ChangeNotifier {
     required Duration position,
     required bool autoplay,
   }) async {
-    await _service.openAt(
-      song,
-      queue: queue,
-      index: index,
-      position: position,
-      autoplay: autoplay,
-    );
+    await _service
+        .openAt(
+          song,
+          queue: queue,
+          index: index,
+          position: position,
+          autoplay: autoplay,
+        )
+        .timeout(_engineTimeout, onTimeout: _ignoreTimeout);
     _currentSong = _service.currentSong;
     _queue = _service.queue;
     _currentIndex = _service.currentIndex;
@@ -145,25 +151,29 @@ class PlayerProvider extends ChangeNotifier {
   }
 
   Future<void> playJam() async {
-    await _service.play();
+    await _service.play().timeout(_engineTimeout, onTimeout: _ignoreTimeout);
     _isPlaying = _service.playing;
     notifyListeners();
   }
 
   Future<void> pauseJam() async {
-    await _service.pause();
+    await _service.pause().timeout(_engineTimeout, onTimeout: _ignoreTimeout);
     _isPlaying = _service.playing;
     notifyListeners();
   }
 
   Future<void> seekJam(Duration position) async {
-    await _service.seek(position);
+    await _service
+        .seek(position)
+        .timeout(_engineTimeout, onTimeout: _ignoreTimeout);
     _position = _service.position;
     notifyListeners();
   }
 
   Future<void> setJamRate(double rate) async {
-    await _service.setRate(rate);
+    await _service
+        .setRate(rate)
+        .timeout(_engineTimeout, onTimeout: _ignoreTimeout);
   }
 
   void setJamQueue(List<Song> songs, int currentIndex) {

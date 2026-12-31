@@ -61,7 +61,7 @@ class WebEngine implements PlayerEngine {
     Duration startAt = Duration.zero,
     bool autoplay = true,
   }) async {
-    await _player.stop();
+    unawaited(_player.stop());
     final art = track.artUrl;
     await _player.setAudioSource(
       AudioSource.uri(
@@ -78,7 +78,10 @@ class WebEngine implements PlayerEngine {
       initialPosition: startAt,
     );
     if (autoplay) {
-      await _player.play();
+      await _player.play().timeout(
+        const Duration(seconds: 4),
+        onTimeout: () {},
+      );
     } else {
       await _player.pause();
     }
