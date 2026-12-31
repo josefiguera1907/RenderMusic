@@ -12,6 +12,7 @@ import '../models/song.dart';
 import 'add_to_playlist_dialog.dart';
 import 'jam_button.dart';
 import 'sleep_timer_button.dart';
+import 'now_playing_sheet.dart';
 
 enum _PlayerSongOption { addToPlaylist, removeFromPlaylist }
 
@@ -247,71 +248,82 @@ class _MiniPlayer extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 2, 6, 6),
               child: Row(
                 children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(4),
-                      color: AppTheme.card,
-                    ),
-                    child: coverUrl.isNotEmpty
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: Image.network(
-                              coverUrl,
-                              fit: BoxFit.cover,
-                              gaplessPlayback: true,
-                              errorBuilder: (a, b, c) => Icon(
-                                Icons.music_note_rounded,
-                                color: AppTheme.subtext,
-                                size: 24,
-                              ),
-                            ),
-                          )
-                        : Icon(
-                            Icons.music_note_rounded,
-                            color: AppTheme.subtext,
-                            size: 24,
-                          ),
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
-                    child: track == null
-                        ? Text(
-                            'No track playing',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppTheme.subtext,
-                              fontSize: 13,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => showNowPlayingSheet(context),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(4),
+                              color: AppTheme.card,
                             ),
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                track.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: isPlaying
-                                      ? AppTheme.green
-                                      : AppTheme.white,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              Text(
-                                track.artist,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: AppTheme.subtext,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                            child: coverUrl.isNotEmpty
+                                ? ClipRRect(
+                                    borderRadius: BorderRadius.circular(4),
+                                    child: Image.network(
+                                      coverUrl,
+                                      fit: BoxFit.cover,
+                                      gaplessPlayback: true,
+                                      errorBuilder: (a, b, c) => Icon(
+                                        Icons.music_note_rounded,
+                                        color: AppTheme.subtext,
+                                        size: 24,
+                                      ),
+                                    ),
+                                  )
+                                : Icon(
+                                    Icons.music_note_rounded,
+                                    color: AppTheme.subtext,
+                                    size: 24,
+                                  ),
                           ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: track == null
+                                ? Text(
+                                    'No track playing',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppTheme.subtext,
+                                      fontSize: 13,
+                                    ),
+                                  )
+                                : Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        track.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: isPlaying
+                                              ? AppTheme.green
+                                              : AppTheme.white,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                      Text(
+                                        track.artist,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: AppTheme.subtext,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   const JamButton(),
                   _CompactIconButton(
@@ -367,54 +379,64 @@ class _SongInfo extends StatelessWidget {
 
     return Row(
       children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(4),
-            color: AppTheme.card,
-          ),
-          child: coverUrl.isNotEmpty
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: Image.network(
-                    coverUrl,
-                    fit: BoxFit.cover,
-                    gaplessPlayback: true,
-                    errorBuilder: (a, b, c) => Icon(
-                      Icons.music_note_rounded,
-                      color: AppTheme.subtext,
-                      size: 28,
-                    ),
-                  ),
-                )
-              : Icon(
-                  Icons.music_note_rounded,
-                  color: AppTheme.subtext,
-                  size: 28,
-                ),
-        ),
-        const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                song.title,
-                style: TextStyle(color: AppTheme.white, fontSize: 14),
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                song.artist,
-                style: TextStyle(color: AppTheme.subtext, fontSize: 12),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => showNowPlayingSheet(context),
+            child: Row(
+              children: [
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(4),
+                    color: AppTheme.card,
+                  ),
+                  child: coverUrl.isNotEmpty
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: Image.network(
+                            coverUrl,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                            errorBuilder: (a, b, c) => Icon(
+                              Icons.music_note_rounded,
+                              color: AppTheme.subtext,
+                              size: 28,
+                            ),
+                          ),
+                        )
+                      : Icon(
+                          Icons.music_note_rounded,
+                          color: AppTheme.subtext,
+                          size: 28,
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        song.title,
+                        style: TextStyle(color: AppTheme.white, fontSize: 14),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        song.artist,
+                        style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
           ),
         ),
-        const SizedBox(width: 4),
         _SongOptionsMenu(song: song),
       ],
     );
