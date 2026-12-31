@@ -350,28 +350,24 @@ class _Controls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isPlaying = player.isPlaying;
-    return Row(
-      mainAxisAlignment: wide
-          ? MainAxisAlignment.start
-          : MainAxisAlignment.center,
+    final row = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        IconButton(
-          icon: Icon(
-            Icons.shuffle_rounded,
-            color: player.isShuffled ? AppTheme.green : AppTheme.subtext,
-            size: 24,
-          ),
+        _IconBox(
+          size: 44,
           tooltip: 'Shuffle',
+          icon: Icons.shuffle_rounded,
+          iconSize: 22,
+          color: player.isShuffled ? AppTheme.green : AppTheme.subtext,
           onPressed: player.toggleShuffle,
         ),
-        const SizedBox(width: 12),
-        IconButton(
-          icon: Icon(
-            Icons.skip_previous_rounded,
-            color: AppTheme.white,
-            size: 40,
-          ),
+        const SizedBox(width: 8),
+        _IconBox(
+          size: 52,
           tooltip: 'Previous',
+          icon: Icons.skip_previous_rounded,
+          iconSize: 36,
+          color: AppTheme.white,
           onPressed: player.previous,
         ),
         const SizedBox(width: 16),
@@ -393,30 +389,70 @@ class _Controls extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 16),
-        IconButton(
-          icon: Icon(Icons.skip_next_rounded, color: AppTheme.white, size: 40),
+        _IconBox(
+          size: 52,
           tooltip: 'Next',
+          icon: Icons.skip_next_rounded,
+          iconSize: 36,
+          color: AppTheme.white,
           onPressed: player.next,
         ),
-        const SizedBox(width: 12),
-        IconButton(
-          icon: Icon(
-            player.repeatMode == PlayerRepeatMode.one
-                ? Icons.repeat_one_rounded
-                : Icons.repeat_rounded,
-            color: player.repeatMode == PlayerRepeatMode.off
-                ? AppTheme.subtext
-                : AppTheme.green,
-            size: 24,
-          ),
+        const SizedBox(width: 8),
+        _IconBox(
+          size: 44,
           tooltip: player.repeatMode == PlayerRepeatMode.one
               ? 'Repeat one'
-              : (player.repeatMode == PlayerRepeatMode.all
-                    ? 'Repeat all'
-                    : 'Repeat off'),
+              : player.repeatMode == PlayerRepeatMode.all
+              ? 'Repeat all'
+              : 'Repeat off',
+          icon: player.repeatMode == PlayerRepeatMode.one
+              ? Icons.repeat_one_rounded
+              : Icons.repeat_rounded,
+          iconSize: 22,
+          color: player.repeatMode == PlayerRepeatMode.off
+              ? AppTheme.subtext
+              : AppTheme.green,
           onPressed: player.toggleRepeat,
         ),
       ],
+    );
+    if (wide) {
+      return Align(alignment: Alignment.centerLeft, child: row);
+    }
+    return Center(
+      child: FittedBox(fit: BoxFit.scaleDown, child: row),
+    );
+  }
+}
+
+class _IconBox extends StatelessWidget {
+  final double size;
+  final double iconSize;
+  final IconData icon;
+  final Color color;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const _IconBox({
+    required this.size,
+    required this.iconSize,
+    required this.icon,
+    required this.color,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: IconButton(
+        icon: Icon(icon, color: color, size: iconSize),
+        tooltip: tooltip,
+        onPressed: onPressed,
+        padding: EdgeInsets.zero,
+      ),
     );
   }
 }
@@ -434,20 +470,32 @@ class _SecondaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final actions = Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         const SleepTimerButton(compact: true),
         const SizedBox(width: 8),
         const JamButton(),
+      ],
+    );
+    if (!showVolume) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FittedBox(fit: BoxFit.scaleDown, child: actions),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        actions,
         const Spacer(),
-        if (showVolume) ...[
-          Icon(Icons.volume_up_rounded, color: AppTheme.subtext, size: 18),
-          SizedBox(
-            width: 120,
-            child: Slider(value: player.volume, onChanged: player.setVolume),
-          ),
-          const SizedBox(width: 8),
-        ],
+        Icon(Icons.volume_up_rounded, color: AppTheme.subtext, size: 18),
+        SizedBox(
+          width: 120,
+          child: Slider(value: player.volume, onChanged: player.setVolume),
+        ),
+        const SizedBox(width: 8),
       ],
     );
   }
