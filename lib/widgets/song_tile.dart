@@ -6,6 +6,7 @@ import '../models/song.dart';
 import '../providers/player_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/library_provider.dart';
+import '../providers/jam_provider.dart';
 import 'add_to_playlist_dialog.dart';
 
 class SongTile extends StatelessWidget {
@@ -35,6 +36,7 @@ class SongTile extends StatelessWidget {
     return Consumer2<PlayerProvider, AuthProvider>(
       builder: (context, player, auth, _) {
         final isCurrentPlaying = player.currentSong?.id == song.id;
+        final jam = context.watch<JamProvider>();
         final coverUrl = song.coverArtId != null && auth.api != null
             ? auth.api!.getCoverArtUrl(song.coverArtId)
             : '';
@@ -43,6 +45,10 @@ class SongTile extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: () {
+              if (jam.isGuest) {
+                jam.addToQueue(song, play: true);
+                return;
+              }
               player.playSong(
                 song,
                 queue: playlist,
@@ -162,6 +168,17 @@ class SongTile extends StatelessWidget {
                   ),
 
                   const SizedBox(width: 8),
+
+                  if (jam.isActive)
+                    IconButton(
+                      icon: Icon(
+                        Icons.playlist_add_rounded,
+                        color: AppTheme.green,
+                        size: 20,
+                      ),
+                      onPressed: () => jam.addToQueue(song),
+                      tooltip: 'Add to Jam queue',
+                    ),
 
                   // Add to a playlist
                   IconButton(

@@ -124,6 +124,7 @@ class JamMessage {
   static const String welcome = 'welcome';
   static const String state = 'state';
   static const String enqueue = 'enqueue';
+  static const String queuePlay = 'queuePlay';
   static const String dequeue = 'dequeue';
   static const String play = 'play';
   static const String pause = 'pause';

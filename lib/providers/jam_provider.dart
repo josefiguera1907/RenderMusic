@@ -229,6 +229,25 @@ class JamProvider extends ChangeNotifier {
     }
   }
 
+  void addToQueue(Song song, {bool play = false}) {
+    final player = _player;
+    if (_role == JamRole.host && player != null) {
+      player.enqueueLocal(song);
+      _addedBy[song.id] = _server?.hostId ?? 'host';
+      if (play && _state.everyoneControls) {
+        player.playAtIndex(player.queue.length - 1);
+      }
+      _snapshotPlayer();
+      _scheduleBroadcast();
+    } else if (_role == JamRole.guest) {
+      _client?.send(
+        JamMessage(play ? JamMessage.queuePlay : JamMessage.enqueue, {
+          'song': song.toJson(),
+        }),
+      );
+    }
+  }
+
   void requestPlay(int index) {
     if (_role == JamRole.host) {
       _player?.playAtIndex(index);
@@ -362,9 +381,13 @@ class JamProvider extends ChangeNotifier {
     final payload = message.payload;
     switch (message.type) {
       case JamMessage.enqueue:
+      case JamMessage.queuePlay:
         final song = Song.fromJson(payload['song'] as Map<String, dynamic>);
         player.enqueueLocal(song);
         _addedBy[song.id] = member.id;
+        if (message.type == JamMessage.queuePlay && _state.everyoneControls) {
+          player.playAtIndex(player.queue.length - 1);
+        }
       case JamMessage.dequeue:
         final index = (payload['index'] as num?)?.toInt() ?? -1;
         final song = index >= 0 && index < player.queue.length
