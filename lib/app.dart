@@ -8,6 +8,7 @@ import 'theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/player_provider.dart';
 import 'providers/library_provider.dart';
+import 'providers/jam_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/library_screen.dart';
@@ -69,6 +70,7 @@ class _RenderMusicAppState extends State<RenderMusicApp> {
               _servicesConfigured = false;
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 context.read<LibraryProvider>().setApi(null);
+                context.read<JamProvider>().leave();
               });
             }
           }

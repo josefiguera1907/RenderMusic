@@ -7,6 +7,7 @@ import 'providers/auth_provider.dart';
 import 'providers/player_provider.dart';
 import 'providers/library_provider.dart';
 import 'providers/download_provider.dart';
+import 'providers/jam_provider.dart';
 
 void main() {
   MediaKit.ensureInitialized();
@@ -18,6 +19,7 @@ void main() {
         ChangeNotifierProvider(create: (_) => PlayerProvider()),
         ChangeNotifierProvider(create: (_) => LibraryProvider()),
         ChangeNotifierProvider(create: (_) => DownloadProvider()),
+        ChangeNotifierProvider(create: (_) => JamProvider()),
       ],
       child: const RenderMusicApp(),
     ),

@@ -47,4 +47,18 @@ class Song {
       path: json['path']?.toString(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'artist': artist,
+    'album': album,
+    'albumId': albumId,
+    'duration': duration,
+    'track': track,
+    'coverArt': coverArtId,
+    'year': year,
+    'genre': genre,
+    'path': path,
+  };
 }

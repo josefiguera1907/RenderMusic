@@ -81,6 +81,30 @@ class AudioPlayerService {
     await _player.open(Media(_streamUrl(_queue[index].id)));
   }
 
+  Future<void> openAt(
+    Song song, {
+    required List<Song> queue,
+    required int index,
+    required Duration position,
+    required bool autoplay,
+  }) async {
+    _queue = List.from(queue);
+    _currentIndex = index;
+    await _player.open(Media(_streamUrl(song.id)), play: false);
+    if (position > Duration.zero) {
+      try {
+        await _player.seek(position);
+      } catch (_) {}
+    }
+    if (autoplay) {
+      await _player.play();
+    } else {
+      await _player.pause();
+    }
+  }
+
+  Future<void> setRate(double rate) => _player.setRate(rate);
+
   Future<void> play() async => _player.play();
   Future<void> pause() async => _player.pause();
   Future<void> togglePlay() async {
@@ -120,6 +144,15 @@ class AudioPlayerService {
   void setQueue(List<Song> songs, {int startIndex = 0}) {
     _queue = List.from(songs);
     _currentIndex = startIndex.clamp(0, songs.length - 1);
+  }
+
+  void clearCurrent() {
+    _currentIndex = -1;
+  }
+
+  void setEmptyQueue() {
+    _queue = [];
+    _currentIndex = -1;
   }
 
   void addToQueue(Song song) {

@@ -10,6 +10,7 @@ import '../providers/library_provider.dart';
 import '../services/audio_player_service.dart';
 import '../models/song.dart';
 import 'add_to_playlist_dialog.dart';
+import 'jam_button.dart';
 
 enum _PlayerSongOption { addToPlaylist, removeFromPlaylist }
 
@@ -111,9 +112,19 @@ class _PlayerBarState extends State<PlayerBar> {
                     ),
                   ),
 
-                  // Volume
+                  // Volume and Jam
                   if (!compact)
-                    Expanded(flex: 2, child: _VolumeControl(player: player)),
+                    Expanded(
+                      flex: 2,
+                      child: Row(
+                        children: [
+                          Expanded(child: _VolumeControl(player: player)),
+                          const JamButton(),
+                        ],
+                      ),
+                    )
+                  else
+                    const JamButton(),
                 ],
               ),
             );

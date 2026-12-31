@@ -21,6 +21,7 @@ class PlayerProvider extends ChangeNotifier {
   StreamSubscription? _positionSub;
   StreamSubscription? _playingSub;
   StreamSubscription? _completionSub;
+  void Function(String action, [Object? arg])? _jamControl;
 
   AudioPlayerService get service => _service;
   Song? get currentSong => _currentSong;
@@ -34,6 +35,87 @@ class PlayerProvider extends ChangeNotifier {
   PlayerRepeatMode get repeatMode => _repeatMode;
   String? get sourcePlaylistId => _sourcePlaylistId;
   String? get sourcePlaylistName => _sourcePlaylistName;
+
+  bool get isJamControlled => _jamControl != null;
+
+  set jamControl(void Function(String action, [Object? arg])? handler) {
+    _jamControl = handler;
+    notifyListeners();
+  }
+
+  bool _redirect(String action, [Object? arg]) {
+    final handler = _jamControl;
+    if (handler == null) return false;
+    handler(action, arg);
+    return true;
+  }
+
+  Future<void> openJamSong(
+    Song song, {
+    required List<Song> queue,
+    required int index,
+    required Duration position,
+    required bool autoplay,
+  }) async {
+    await _service.openAt(
+      song,
+      queue: queue,
+      index: index,
+      position: position,
+      autoplay: autoplay,
+    );
+    _currentSong = _service.currentSong;
+    _queue = _service.queue;
+    _currentIndex = _service.currentIndex;
+    _duration = _service.duration;
+    _isPlaying = _service.playing;
+    notifyListeners();
+  }
+
+  Future<void> playJam() async {
+    await _service.play();
+    _isPlaying = _service.playing;
+    notifyListeners();
+  }
+
+  Future<void> pauseJam() async {
+    await _service.pause();
+    _isPlaying = _service.playing;
+    notifyListeners();
+  }
+
+  Future<void> seekJam(Duration position) async {
+    await _service.seek(position);
+    _position = _service.position;
+    notifyListeners();
+  }
+
+  Future<void> setJamRate(double rate) async {
+    await _service.setRate(rate);
+  }
+
+  void setJamQueue(List<Song> songs, int currentIndex) {
+    if (songs.isEmpty) {
+      _service.setEmptyQueue();
+    } else {
+      _service.setQueue(
+        songs,
+        startIndex: currentIndex.clamp(0, songs.length - 1),
+      );
+      if (currentIndex < 0) _service.clearCurrent();
+    }
+    _queue = _service.queue;
+    _currentIndex = _service.currentIndex;
+    notifyListeners();
+  }
+
+  Future<void> stopJam() async {
+    await _service.stop();
+    _currentSong = null;
+    _currentIndex = -1;
+    _isPlaying = false;
+    notifyListeners();
+  }
 
   PlayerProvider() {
     _positionSub = _service.positionStream.listen((pos) {
@@ -50,6 +132,7 @@ class PlayerProvider extends ChangeNotifier {
     });
     _completionSub = _service.player.stream.completed.listen((completed) {
       if (!completed) return;
+      if (_jamControl != null) return;
       debugPrint('[PlayerProvider] Track completed');
       if (_service.repeatMode == PlayerRepeatMode.one &&
           _service.currentIndex >= 0) {
@@ -87,21 +170,25 @@ class PlayerProvider extends ChangeNotifier {
   }
 
   Future<void> togglePlay() async {
+    if (_redirect('togglePlay')) return;
     await _service.togglePlay();
     notifyListeners();
   }
 
   Future<void> next() async {
+    if (_redirect('next')) return;
     await _service.next();
     notifyListeners();
   }
 
   Future<void> previous() async {
+    if (_redirect('previous')) return;
     await _service.previous();
     notifyListeners();
   }
 
   Future<void> seek(Duration position) async {
+    if (_redirect('seek', position)) return;
     await _service.seek(position);
     notifyListeners();
   }
@@ -126,13 +213,28 @@ class PlayerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void enqueueLocal(Song song) {
+    _service.addToQueue(song);
+    _queue = _service.queue;
+    notifyListeners();
+  }
+
+  void removeFromQueueLocal(int index) {
+    _service.removeFromQueue(index);
+    _queue = _service.queue;
+    _currentIndex = _service.currentIndex;
+    notifyListeners();
+  }
+
   void addToQueue(Song song) {
+    if (_redirect('enqueue', song)) return;
     _service.addToQueue(song);
     _queue = _service.queue;
     notifyListeners();
   }
 
   void removeFromQueue(int index) {
+    if (_redirect('remove', index)) return;
     _service.removeFromQueue(index);
     _queue = _service.queue;
     _currentIndex = _service.currentIndex;
