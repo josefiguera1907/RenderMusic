@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'jam_protocol.dart';
+import 'jam_socket.dart';
 
 enum JamClientStatus { connecting, connected, reconnecting, ended, rejected }
 
@@ -23,7 +23,7 @@ class JamClient {
 
   final _messages = StreamController<JamMessage>.broadcast();
   final _status = StreamController<JamClientStatus>.broadcast();
-  WebSocket? _socket;
+  JamSocket? _socket;
   Timer? _pingTimer;
   Timer? _retryTimer;
   int _reconnects = 0;
@@ -49,11 +49,11 @@ class JamClient {
           : JamClientStatus.reconnecting,
     );
     try {
-      final socket = await WebSocket.connect(link.wsUrl)
+      final socket = await connectJamSocket(link.wsUrl)
           .timeout(const Duration(seconds: 10));
       _socket = socket;
-      socket.listen(
-        (raw) => _handle(JamMessage.parse(raw as String)),
+      socket.textMessages.listen(
+        (raw) => _handle(JamMessage.parse(raw)),
         onDone: _disconnected,
         onError: (_) => _disconnected(),
         cancelOnError: true,
@@ -161,11 +161,8 @@ class JamClient {
 }
 
 String jamDescribe(Object error) {
-  if (error is SocketException) {
-    return 'Could not reach the host (${error.osError?.message ?? error.message})';
-  }
+  if (error is JamSocketException) return error.message;
   if (error is TimeoutException) return 'The host did not answer in time';
-  if (error is WebSocketException) return error.message;
   if (error is FormatException) return error.message;
   return error.toString();
 }

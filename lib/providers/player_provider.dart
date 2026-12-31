@@ -239,6 +239,23 @@ class PlayerProvider extends ChangeNotifier {
     String? sourcePlaylistId,
     String? sourcePlaylistName,
   }) async {
+    if (_redirect('playSong', song)) return;
+    await playSongLocal(
+      song,
+      queue: queue,
+      index: index,
+      sourcePlaylistId: sourcePlaylistId,
+      sourcePlaylistName: sourcePlaylistName,
+    );
+  }
+
+  Future<void> playSongLocal(
+    Song song, {
+    List<Song>? queue,
+    int? index,
+    String? sourcePlaylistId,
+    String? sourcePlaylistName,
+  }) async {
     await _service.playSong(song, queue: queue, index: index);
     _currentSong = _service.currentSong;
     _queue = _service.queue;

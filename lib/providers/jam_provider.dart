@@ -152,11 +152,6 @@ class JamProvider extends ChangeNotifier {
   }) async {
     if (_role != JamRole.none) return;
     _error = null;
-    if (kIsWeb) {
-      _error = 'Joining a Jam is not available in the web version';
-      notifyListeners();
-      return;
-    }
     final link = JamLink.parse(input);
     if (link == null || !link.isValid) {
       _error = 'That is not a valid Jam link';
@@ -459,9 +454,13 @@ class JamProvider extends ChangeNotifier {
         client.send(
           JamMessage(JamMessage.seek, {'ms': (arg as Duration).inMilliseconds}),
         );
+      case 'playSong':
       case 'enqueue':
         client.send(
-          JamMessage(JamMessage.enqueue, {'song': (arg as Song).toJson()}),
+          JamMessage(
+            action == 'playSong' ? JamMessage.queuePlay : JamMessage.enqueue,
+            {'song': (arg as Song).toJson()},
+          ),
         );
       case 'remove':
         client.send(JamMessage(JamMessage.dequeue, {'index': arg}));

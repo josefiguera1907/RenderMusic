@@ -21,6 +21,7 @@ dependencies:
   dartssh2: ^4.6.0
   audio_service: ^0.18.19
   just_audio: ^0.10.6
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

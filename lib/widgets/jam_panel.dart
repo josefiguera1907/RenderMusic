@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -191,37 +192,47 @@ class _StartOrJoin extends StatelessWidget {
             'songs to the shared queue.',
             style: TextStyle(color: AppTheme.light, fontSize: 14, height: 1.4),
           ),
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: onStart,
-              icon: Icon(Icons.speaker_group_rounded, size: 18),
-              label: Text('Start a Jam'),
+          if (kIsWeb) ...[
+            const SizedBox(height: 12),
+            Text(
+              'In the web version you can join a Jam hosted from the desktop '
+              'or Android app with the link the host shares.',
+              style: TextStyle(color: AppTheme.subtext, fontSize: 12),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Your current queue becomes the shared queue. Others join with '
-            'the link (same Wi-Fi or Tailscale network).',
-            style: TextStyle(color: AppTheme.subtext, fontSize: 12),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 18),
-            child: Row(
-              children: [
-                Expanded(child: Divider(color: AppTheme.hover)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'or join one',
-                    style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+          ] else ...[
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: onStart,
+                icon: Icon(Icons.speaker_group_rounded, size: 18),
+                label: Text('Start a Jam'),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Your current queue becomes the shared queue. Others join with '
+              'the link (same Wi-Fi or Tailscale network).',
+              style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+            ),
+          ],
+          if (!kIsWeb)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Row(
+                children: [
+                  Expanded(child: Divider(color: AppTheme.hover)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'or join one',
+                      style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+                    ),
                   ),
-                ),
-                Expanded(child: Divider(color: AppTheme.hover)),
-              ],
+                  Expanded(child: Divider(color: AppTheme.hover)),
+                ],
+              ),
             ),
-          ),
           TextField(
             controller: controller,
             style: TextStyle(color: AppTheme.white),
