@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:just_audio/just_audio.dart';
+import 'package:web/web.dart' as web;
 
 import 'player_engine.dart';
 
@@ -61,6 +62,7 @@ class WebEngine implements PlayerEngine {
     Duration startAt = Duration.zero,
     bool autoplay = true,
   }) async {
+    if (_preloadedUrl != track.url) _cancelPreload();
     unawaited(_player.stop());
     final art = track.artUrl;
     await _player.setAudioSource(
@@ -79,12 +81,39 @@ class WebEngine implements PlayerEngine {
     );
     if (autoplay) {
       await _player.play().timeout(
-        const Duration(milliseconds: 1500),
+        const Duration(milliseconds: 500),
         onTimeout: () {},
       );
     } else {
       await _player.pause();
     }
+  }
+
+  web.HTMLAudioElement? _preloader;
+  String? _preloadedUrl;
+
+  @override
+  Future<void> preload(EngineTrack track) async {
+    if (_preloadedUrl == track.url) return;
+    _preloadedUrl = track.url;
+    final el = _preloader ??= _createPreloader();
+    el.src = track.url;
+    el.load();
+  }
+
+  void _cancelPreload() {
+    _preloadedUrl = null;
+    final el = _preloader;
+    if (el == null) return;
+    el.removeAttribute('src');
+    el.load();
+  }
+
+  web.HTMLAudioElement _createPreloader() {
+    final el = web.HTMLAudioElement()..preload = 'auto';
+    el.onError.listen((_) => _preloadedUrl = null);
+    web.document.body?.append(el);
+    return el;
   }
 
   @override
@@ -124,6 +153,8 @@ class WebEngine implements PlayerEngine {
   @override
   Future<void> dispose() async {
     _sleepTimer?.cancel();
+    _cancelPreload();
+    _preloader?.remove();
     await _player.dispose();
     await _completed.close();
   }

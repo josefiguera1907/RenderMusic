@@ -41,6 +41,10 @@ abstract class PlayerEngine {
     bool autoplay = true,
   });
 
+  /// Asks the engine to buffer [track] in the background so that it starts
+  /// instantly when opened later. Engines without support ignore it.
+  Future<void> preload(EngineTrack track) async {}
+
   Future<void> play();
   Future<void> pause();
   Future<void> stop();

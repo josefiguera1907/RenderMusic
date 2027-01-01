@@ -83,6 +83,9 @@ class MediaKitEngine implements PlayerEngine {
   }
 
   @override
+  Future<void> preload(EngineTrack track) async {}
+
+  @override
   Future<void> play() => _player.play();
 
   @override
@@ -426,6 +429,9 @@ class AudioServiceEngine implements PlayerEngine {
       'autoplay': autoplay,
     });
   }
+
+  @override
+  Future<void> preload(EngineTrack track) async {}
 
   @override
   Future<void> play() async => (await _handler()).play();

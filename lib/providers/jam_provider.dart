@@ -577,6 +577,8 @@ class JamProvider extends ChangeNotifier {
         position: Duration(milliseconds: expected),
         autoplay: state.playing,
       );
+      // Loading took a while: let the first correction happen right away.
+      _lastSeekAt = DateTime.now().subtract(const Duration(seconds: 3));
       return;
     }
     if (state.playing != player.isPlaying) {

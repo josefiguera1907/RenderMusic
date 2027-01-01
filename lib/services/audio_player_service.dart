@@ -83,6 +83,17 @@ class AudioPlayerService {
     }
     debugPrint('[Player] Playing: ${song.title}');
     await _engine.open(_track(song));
+    _preloadNext();
+  }
+
+  void _preloadNext() {
+    if (_queue.isEmpty || _currentIndex < 0) return;
+    var next = _currentIndex + 1;
+    if (next >= _queue.length) {
+      if (_repeatMode != PlayerRepeatMode.all) return;
+      next = 0;
+    }
+    unawaited(_engine.preload(_track(_queue[next])));
   }
 
   Future<void> playAtIndex(int index) async {
@@ -90,6 +101,7 @@ class AudioPlayerService {
     _currentIndex = index;
     debugPrint('[Player] Playing at index $index: ${_queue[index].title}');
     await _engine.open(_track(_queue[index]));
+    _preloadNext();
   }
 
   Future<void> openAt(
@@ -102,6 +114,7 @@ class AudioPlayerService {
     _queue = List.from(queue);
     _currentIndex = index;
     await _engine.open(_track(song), startAt: position, autoplay: autoplay);
+    _preloadNext();
   }
 
   Future<void> setRate(double rate) => _engine.setRate(rate);
@@ -153,6 +166,7 @@ class AudioPlayerService {
   void setQueue(List<Song> songs, {int startIndex = 0}) {
     _queue = List.from(songs);
     _currentIndex = startIndex.clamp(0, songs.length - 1);
+    _preloadNext();
   }
 
   void clearCurrent() {
@@ -166,6 +180,7 @@ class AudioPlayerService {
 
   void addToQueue(Song song) {
     _queue.add(song);
+    _preloadNext();
   }
 
   void removeFromQueue(int index) {
@@ -174,6 +189,7 @@ class AudioPlayerService {
     if (_currentIndex >= _queue.length) {
       _currentIndex = _queue.length - 1;
     }
+    _preloadNext();
   }
 
   void toggleShuffle() {
@@ -185,11 +201,13 @@ class AudioPlayerService {
         _currentIndex = _queue.indexOf(current);
       }
     }
+    _preloadNext();
   }
 
   void toggleRepeat() {
     _repeatMode = PlayerRepeatMode
         .values[(_repeatMode.index + 1) % PlayerRepeatMode.values.length];
+    _preloadNext();
   }
 
   Future<void> dispose() => _engine.dispose();
