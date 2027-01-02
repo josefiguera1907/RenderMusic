@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -37,6 +38,14 @@ void _configureServices(BuildContext context, AuthProvider auth) {
   );
   context.read<LibraryProvider>().setApi(auth.api);
   context.read<LibraryProvider>().loadPlaylistCovers();
+  // After a page reload the Jam this browser was in is put back together.
+  unawaited(
+    context.read<JamProvider>().resume(
+      context.read<PlayerProvider>(),
+      userName: auth.config!.username,
+      serverUrl: auth.config!.url,
+    ),
+  );
 }
 
 class RenderMusicApp extends StatefulWidget {

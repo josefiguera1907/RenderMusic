@@ -63,7 +63,13 @@ class _RelayPeer implements JamPeer {
 }
 
 class JamServer {
-  JamServer({required this.hostName, required this.serverHash});
+  /// [token] reclaims an existing relay room instead of creating a new one: a
+  /// host that reloads the page comes back with the token it saved.
+  JamServer({
+    required this.hostName,
+    required this.serverHash,
+    String? token,
+  }) : token = token ?? _randomToken();
 
   static const int maxMembers = 8;
 
@@ -74,7 +80,7 @@ class JamServer {
 
   final String hostName;
   final String serverHash;
-  final String token = _randomToken();
+  final String token;
   final Map<String, JamPeer> _peers = {};
   final Map<String, _RelayPeer> _relayPeers = {};
   final Map<String, JamMember> _members = {};

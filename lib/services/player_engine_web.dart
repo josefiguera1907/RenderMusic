@@ -80,10 +80,18 @@ class WebEngine implements PlayerEngine {
       initialPosition: startAt,
     );
     if (autoplay) {
-      await _player.play().timeout(
-        const Duration(milliseconds: 500),
-        onTimeout: () {},
-      );
+      try {
+        await _player.play().timeout(
+          const Duration(milliseconds: 500),
+          onTimeout: () {},
+        );
+      } catch (_) {
+        // The browser refused to play without a user gesture (after a page
+        // reload, for instance): stay paused instead of failing.
+        try {
+          await _player.pause();
+        } catch (_) {}
+      }
     } else {
       await _player.pause();
     }

@@ -1,14 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/jam_host_session.dart';
 import '../models/song.dart';
 import '../providers/player_provider.dart';
 import '../services/jam/jam_client.dart';
 import '../services/jam/jam_protocol.dart';
 import '../services/jam/jam_server.dart';
 import '../services/jam/jam_sync.dart';
+import '../services/jam/jam_unload_guard.dart';
 
 export '../services/jam/jam_protocol.dart' show JamMember, JamState, JamEntry;
 export '../services/jam/jam_client.dart' show JamClientStatus;
@@ -53,6 +57,15 @@ class JamProvider extends ChangeNotifier {
   StreamSubscription? _clientMessages;
   StreamSubscription? _clientStatus;
   StreamSubscription? _posSub;
+  static const String _hostSessionKey = 'jam_host_session';
+  static const String _guestLinkKey = 'jam_guest_link';
+  static const Duration _persistEvery = Duration(seconds: 5);
+
+  /// The saved Jam being put back together after a page reload. Broadcasts
+  /// read the queue and the position from it until the player is restored, so
+  /// the guests never see an empty queue.
+  JamHostSession? _restoring;
+  DateTime? _lastPersist;
 
   JamRole get role => _role;
   JamState get state => _state;
@@ -162,6 +175,8 @@ class JamProvider extends ChangeNotifier {
       const Duration(seconds: 1),
       (_) => _broadcastState(),
     );
+    setJamUnloadGuard(true);
+    unawaited(_clearGuestLink());
     _snapshotPlayer();
     notifyListeners();
     _broadcastState();
@@ -182,7 +197,9 @@ class JamProvider extends ChangeNotifier {
       return;
     }
     _error = null;
-    _notice = 'Connecting to ${link.host}…';
+    _notice = link.viaRelay
+        ? 'Connecting to the Jam…'
+        : 'Connecting to ${link.host}…';
     _player = player;
     _serverHash = JamLink.serverHash(serverUrl);
     final client = JamClient(
@@ -192,6 +209,8 @@ class JamProvider extends ChangeNotifier {
     );
     _client = client;
     _role = JamRole.guest;
+    setJamUnloadGuard(true);
+    unawaited(_saveGuestLink(link.uri));
     _clientMessages = client.messages.listen(_onMessage);
     _clientStatus = client.status.listen(_onStatus);
     player.jamControl = _guestControl;
@@ -206,6 +225,10 @@ class JamProvider extends ChangeNotifier {
 
   Future<void> leave() async {
     if (_role == JamRole.none) return;
+    setJamUnloadGuard(false);
+    unawaited(_clearSaved());
+    _restoring = null;
+    _lastPersist = null;
     final player = _player;
     _posSub?.cancel();
     _posSub = null;
@@ -237,6 +260,173 @@ class JamProvider extends ChangeNotifier {
     notifyListeners();
     await server?.stop();
     await client?.close();
+  }
+
+  /// Puts back the Jam this browser was in before a reload. A guest rejoins on
+  /// its own; a host reclaims its room on the relay, which kept the guests.
+  /// Only the browser reloads like this, and a desktop app that starts again
+  /// should not find itself hosting out of nowhere.
+  Future<void> resume(
+    PlayerProvider player, {
+    required String userName,
+    required String serverUrl,
+  }) async {
+    if (_role != JamRole.none || !kIsWeb) return;
+    final prefs = await SharedPreferences.getInstance();
+    final hostJson = prefs.getString(_hostSessionKey);
+    final guestLink = prefs.getString(_guestLinkKey);
+    await prefs.remove(_hostSessionKey);
+    if (hostJson == null && guestLink == null) return;
+    if (hostJson != null) {
+      JamHostSession? session;
+      try {
+        session = JamHostSession.fromJson(
+          jsonDecode(hostJson) as Map<String, dynamic>,
+        );
+      } catch (_) {
+        // An unreadable session is dropped below.
+      }
+      final hash = JamLink.serverHash(serverUrl);
+      if (session == null || session.serverHash != hash) return;
+      await _resumeHost(player, session, userName: userName);
+      return;
+    }
+    await joinJam(guestLink!, player, userName: userName, serverUrl: serverUrl);
+  }
+
+  Future<void> _resumeHost(
+    PlayerProvider player,
+    JamHostSession session, {
+    required String userName,
+  }) async {
+    _player = player;
+    _serverHash = session.serverHash;
+    final server = JamServer(
+      hostName: userName,
+      serverHash: _serverHash,
+      token: session.token,
+    );
+    server.onRequest = _onGuestRequest;
+    server.onMembersChanged = () => _scheduleBroadcast();
+    server.onRelayLost = _relayLost;
+    // Guests are reintroduced as soon as the room is reclaimed: greet them
+    // with the saved queue rather than with a player that is still empty.
+    _restoring = session;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final initial = JamState(
+      revision: ++_revision,
+      hostId: server.hostId,
+      members: server.members,
+      queue: [
+        for (final song in session.queue)
+          JamEntry(song: song, addedBy: session.addedBy[song.id] ?? server.hostId),
+      ],
+      currentIndex: session.index,
+      positionMs: session.expectedPositionMs(now),
+      playing: session.playing,
+      hostTimeMs: now,
+      everyoneControls: session.everyoneControls,
+      serverHash: _serverHash,
+    );
+    server.state = initial;
+    try {
+      await server.startRelay(session.relay);
+    } catch (e) {
+      debugPrint('[JamProvider] Could not resume the Jam: $e');
+      _restoring = null;
+      _player = null;
+      return;
+    }
+    _server = server;
+    _role = JamRole.host;
+    _state = initial;
+    _addedBy
+      ..clear()
+      ..addAll(session.addedBy);
+    _lastPosMs = session.expectedPositionMs(now);
+    setJamUnloadGuard(true);
+    _posSub = player.service.positionStream.listen((pos) {
+      _lastPosMs = pos.inMilliseconds;
+    });
+    player.addListener(_playerChanged);
+    player.jamControl = _hostControl;
+    player.jamAutoAdvance = true;
+    _hostTick = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _broadcastState(),
+    );
+    notifyListeners();
+    _scheduleBroadcast();
+    await _restorePlayback(player, session);
+  }
+
+  Future<void> _restorePlayback(
+    PlayerProvider player,
+    JamHostSession session,
+  ) async {
+    final current = session.current;
+    try {
+      if (current == null) {
+        player.setJamQueue(session.queue, session.index);
+      } else {
+        final expected = session.expectedPositionMs(
+          DateTime.now().millisecondsSinceEpoch,
+        );
+        await player.openJamSong(
+          current,
+          queue: session.queue,
+          index: session.index,
+          position: Duration(milliseconds: expected),
+          autoplay: session.playing,
+        );
+      }
+    } catch (e) {
+      debugPrint('[JamProvider] Could not restore playback: $e');
+    }
+    if (_role != JamRole.host) return;
+    _restoring = null;
+    _snapshotPlayer();
+    _scheduleBroadcast();
+  }
+
+  Future<void> _persistHost({bool force = false}) async {
+    if (_role != JamRole.host || _restoring != null) return;
+    final now = DateTime.now();
+    final last = _lastPersist;
+    if (!force && last != null && now.difference(last) < _persistEvery) return;
+    _lastPersist = now;
+    final player = _player;
+    if (player == null) return;
+    final session = JamHostSession(
+      relay: _server?.relayUrl ?? JamLink.relayUrl,
+      token: token,
+      serverHash: _serverHash,
+      everyoneControls: _state.everyoneControls,
+      addedBy: Map.of(_addedBy),
+      queue: List.of(player.queue),
+      index: player.currentIndex,
+      positionMs: _hostPositionMs(player),
+      playing: player.isPlaying,
+      savedAtMs: now.millisecondsSinceEpoch,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_hostSessionKey, jsonEncode(session.toJson()));
+  }
+
+  Future<void> _saveGuestLink(String link) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_guestLinkKey, link);
+  }
+
+  Future<void> _clearGuestLink() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_guestLinkKey);
+  }
+
+  Future<void> _clearSaved() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_hostSessionKey);
+    await prefs.remove(_guestLinkKey);
   }
 
   void setEveryoneControls(bool value) {
@@ -326,10 +516,13 @@ class JamProvider extends ChangeNotifier {
     _lastPlaying = player.isPlaying;
     _lastQueueKey = player.queue.map((s) => s.id).join(',');
     _lastPosMs = player.position.inMilliseconds;
+    unawaited(_persistHost(force: true));
   }
 
-  int _hostPositionMs(PlayerProvider? player) =>
-      player?.position.inMilliseconds ?? _lastPosMs;
+  int _hostPositionMs(PlayerProvider? player) => player == null ||
+          player.currentSong == null
+      ? _lastPosMs
+      : player.position.inMilliseconds;
 
   void _playerChanged() {
     final player = _player;
@@ -357,7 +550,11 @@ class JamProvider extends ChangeNotifier {
   JamState _buildState({bool? everyoneControls}) {
     final player = _player;
     final server = _server;
-    final queue = player?.queue ?? const <Song>[];
+    // While a saved Jam is being restored the player does not hold the queue
+    // yet: read it from the session so guests keep hearing the same thing.
+    final session = _restoring;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final queue = session != null ? session.queue : (player?.queue ?? const <Song>[]);
     return JamState(
       revision: ++_revision,
       hostId: server?.hostId ?? '',
@@ -365,10 +562,14 @@ class JamProvider extends ChangeNotifier {
       queue: queue
           .map((s) => JamEntry(song: s, addedBy: _addedBy[s.id] ?? 'host'))
           .toList(),
-      currentIndex: player?.currentIndex ?? -1,
-      positionMs: _hostPositionMs(player),
-      playing: player?.isPlaying ?? false,
-      hostTimeMs: DateTime.now().millisecondsSinceEpoch,
+      currentIndex: session != null
+          ? session.index
+          : (player?.currentIndex ?? -1),
+      positionMs: session != null
+          ? session.expectedPositionMs(now)
+          : _hostPositionMs(player),
+      playing: session != null ? session.playing : (player?.isPlaying ?? false),
+      hostTimeMs: now,
       everyoneControls: everyoneControls ?? _state.everyoneControls,
       serverHash: _serverHash,
     );
@@ -380,6 +581,7 @@ class JamProvider extends ChangeNotifier {
     _state = _buildState();
     server.state = _state;
     server.broadcast(JamMessage(JamMessage.state, {'state': _state.toJson()}));
+    unawaited(_persistHost());
     notifyListeners();
   }
 

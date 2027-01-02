@@ -189,7 +189,7 @@ class JamRelay {
     room.host = socket;
     previous?.close();
     socket.listen(
-      (raw) => _onHostFrame(room, raw),
+      (raw) => _onHostFrame(room, socket, raw),
       onDone: () => _hostGone(room, socket),
       onError: (_) => _hostGone(room, socket),
       cancelOnError: true,
@@ -201,7 +201,10 @@ class JamRelay {
     }
   }
 
-  void _onHostFrame(_Room room, dynamic raw) {
+  void _onHostFrame(_Room room, WebSocket socket, dynamic raw) {
+    // Only the current host speaks for the room: a replaced or dropped one
+    // may still have frames in flight.
+    if (room.host != socket) return;
     if (raw is! String || raw.length > maxFrameBytes) return;
     final frame = _parse(raw);
     if (frame == null) return;

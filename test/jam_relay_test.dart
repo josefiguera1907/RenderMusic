@@ -266,4 +266,45 @@ void main() {
       await host.close();
     });
   });
+
+  group('host resume', () {
+    test('a host back with its token reclaims the room and its guests',
+        () async {
+      const token = 'abcdefgh1234';
+      final first = JamServer(
+        hostName: 'Ana',
+        serverHash: 'abc',
+        token: token,
+      );
+      addTearDown(first.stop);
+      await first.startRelay(url);
+
+      final guest = _Guest(null, url, token: token);
+      addTearDown(guest.leave);
+      await guest.join();
+      await guest.welcome.future;
+
+      // The page reloads: its socket drops without an "ended".
+      relay.dropHost(token);
+      await first.stop();
+      expect(relay.roomCount, 1);
+
+      final second = JamServer(
+        hostName: 'Ana',
+        serverHash: 'abc',
+        token: token,
+      );
+      addTearDown(second.stop);
+      await second.startRelay(url);
+      await _until(() => second.guestCount == 1);
+      expect(second.members.map((m) => m.name), containsAll(['Ana', 'Bob']));
+
+      second.broadcast(
+        JamMessage(JamMessage.reaction, {'emoji': '🔥', 'from': 'Ana'}),
+      );
+      await _until(() => guest.got(JamMessage.reaction));
+      expect(guest.statuses, isNot(contains(JamClientStatus.reconnecting)));
+      expect(guest.statuses, isNot(contains(JamClientStatus.ended)));
+    });
+  });
 }
