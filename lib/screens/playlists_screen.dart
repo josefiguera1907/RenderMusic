@@ -19,7 +19,8 @@ class PlaylistsScreen extends StatefulWidget {
   State<PlaylistsScreen> createState() => _PlaylistsScreenState();
 }
 
-class _PlaylistsScreenState extends State<PlaylistsScreen> {
+class _PlaylistsScreenState extends State<PlaylistsScreen>
+    with WidgetsBindingObserver {
   Playlist? _selectedPlaylist;
   List<Song> _playlistSongs = [];
   bool _loadingSongs = false;
@@ -35,6 +36,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _keyHandler = (KeyEvent event) {
       if (event is KeyDownEvent &&
           event.logicalKey == LogicalKeyboardKey.escape) {
@@ -51,10 +53,12 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       return false;
     };
     HardwareKeyboard.instance.addHandler(_keyHandler!);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reloadPlaylists());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     final handler = _keyHandler;
     if (handler != null) {
       HardwareKeyboard.instance.removeHandler(handler);
@@ -65,11 +69,21 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reloadPlaylists();
+  }
+
+  void _reloadPlaylists() {
+    if (!mounted) return;
+    context.read<LibraryProvider>().loadPlaylists();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Consumer<LibraryProvider>(
       builder: (context, library, _) {
         final auth = context.watch<AuthProvider>();
-        final selected = _selectedPlaylist;
+        final selected = _visibleSelection(library);
         final displayedSongs = selected != null
             ? (library.getCachedPlaylistSongs(selected.id) ?? _playlistSongs)
             : _playlistSongs;
@@ -182,7 +196,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
           ),
         );
 
-        final detailPane = _selectedPlaylist == null
+        final detailPane = selected == null
             ? Center(
                 child: Text(
                   'Select a playlist',
@@ -201,7 +215,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                           children: [
                             Flexible(
                               child: Text(
-                                _selectedPlaylist!.name,
+                                selected.name,
                                 style: TextStyle(
                                   color: AppTheme.white,
                                   fontSize: 22,
@@ -212,20 +226,20 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                             ),
                             const SizedBox(width: 8),
                             _VisibilityBadge(
-                              isPublic: _selectedPlaylist!.isPublic ?? true,
+                              isPublic: selected.isPublic,
                             ),
-                            if (_selectedPlaylist!.owner != null &&
-                                _selectedPlaylist!.owner!.isNotEmpty) ...[
+                            if (selected.owner != null &&
+                                selected.owner!.isNotEmpty) ...[
                               const SizedBox(width: 8),
-                              _OwnerBadge(owner: _selectedPlaylist!.owner!),
+                              _OwnerBadge(owner: selected.owner!),
                             ],
                           ],
                         ),
-                        if (_selectedPlaylist!.comment != null)
+                        if (selected.comment != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
                             child: Text(
-                              _selectedPlaylist!.comment!,
+                              selected.comment!,
                               style: TextStyle(
                                 color: AppTheme.subtext,
                                 fontSize: 13,
@@ -235,8 +249,8 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                         const SizedBox(height: 16),
                         Center(
                           child: PlaylistCover(
-                            playlistId: _selectedPlaylist!.id,
-                            coverArtId: _selectedPlaylist!.coverArtId,
+                            playlistId: selected.id,
+                            coverArtId: selected.coverArtId,
                             size: 140,
                             borderRadius: 8,
                             iconSize: 44,
@@ -255,9 +269,8 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                         displayedSongs.first,
                                         queue: displayedSongs,
                                         index: 0,
-                                        sourcePlaylistId: _selectedPlaylist?.id,
-                                        sourcePlaylistName:
-                                            _selectedPlaylist?.name,
+                                        sourcePlaylistId: selected.id,
+                                        sourcePlaylistName: selected.name,
                                       );
                                     }
                                   : null,
@@ -271,10 +284,10 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                 fontSize: 13,
                               ),
                             ),
-                            if (_canManage(auth, _selectedPlaylist!)) ...[
+                            if (_canManage(auth, selected)) ...[
                               OutlinedButton.icon(
                                 onPressed: () =>
-                                    _editPlaylist(library, _selectedPlaylist!),
+                                    _editPlaylist(library, selected),
                                 icon: Icon(Icons.edit_rounded, size: 18),
                                 label: Text('Edit'),
                                 style: OutlinedButton.styleFrom(
@@ -284,7 +297,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                               ),
                               OutlinedButton.icon(
                                 onPressed: () =>
-                                    _confirmDelete(_selectedPlaylist!),
+                                    _confirmDelete(selected),
                                 icon: Icon(
                                   Icons.delete_outline_rounded,
                                   size: 18,
@@ -317,8 +330,8 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                                 index: index,
                                 playlist: displayedSongs,
                                 showAlbum: !narrow,
-                                playlistSourceId: _selectedPlaylist?.id,
-                                playlistSourceName: _selectedPlaylist?.name,
+                                playlistSourceId: selected.id,
+                                playlistSourceName: selected.name,
                               );
                             },
                           ),
@@ -366,11 +379,17 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     );
   }
 
+  Playlist? _visibleSelection(LibraryProvider library) {
+    final selected = _selectedPlaylist;
+    if (selected == null) return null;
+    for (final p in library.playlists) {
+      if (p.id == selected.id) return p;
+    }
+    return null;
+  }
+
   bool _canManage(AuthProvider auth, Playlist playlist) {
-    if (auth.isAdmin) return true;
-    final username = auth.config?.username;
-    final owner = playlist.owner;
-    return owner == null || owner.isEmpty || owner == username;
+    return playlist.isOwnedBy(auth.config?.username);
   }
 
   List<Playlist> _filterPlaylists(List<Playlist> all, String? username) {
@@ -379,8 +398,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       return _filters.every((f) {
         switch (f.kind) {
           case _PlaylistFilterKind.own:
-            final owner = p.owner;
-            return owner == null || owner.isEmpty || owner == username;
+            return p.isOwnedBy(username);
           case _PlaylistFilterKind.text:
             final q = f.value.toLowerCase();
             return p.name.toLowerCase().contains(q) ||
@@ -618,7 +636,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
         isEdit: true,
         initialName: playlist.name,
         initialCoverPath: library.playlistCoverPath(playlist.id),
-        initialIsPublic: playlist.isPublic ?? true,
+        initialIsPublic: playlist.isPublic,
       ),
     );
     if (result == null || !mounted) return;
@@ -633,11 +651,11 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       ok = await library.renamePlaylist(playlist.id, result.name);
       if (ok && _selectedPlaylist?.id == playlist.id) {
         setState(() {
-          _selectedPlaylist = playlist.copyWith(name: result.name);
+          _selectedPlaylist = _selectedPlaylist!.copyWith(name: result.name);
         });
       }
     }
-    final currentPublic = playlist.isPublic ?? true;
+    final currentPublic = playlist.isPublic;
     if (result.isPublic != currentPublic) {
       final visOk = await library.updatePlaylistPublic(
         playlist.id,
@@ -646,7 +664,9 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       if (!visOk) ok = false;
       if (visOk && _selectedPlaylist?.id == playlist.id) {
         setState(() {
-          _selectedPlaylist = playlist.copyWith(isPublic: result.isPublic);
+          _selectedPlaylist = _selectedPlaylist!.copyWith(
+            isPublic: result.isPublic,
+          );
         });
       }
     }

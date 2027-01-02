@@ -6,7 +6,7 @@ class Playlist {
   final int? songCount;
   final int? duration;
   final String? coverArtId;
-  final bool? isPublic;
+  final bool isPublic;
 
   const Playlist({
     required this.id,
@@ -16,10 +16,11 @@ class Playlist {
     this.songCount,
     this.duration,
     this.coverArtId,
-    this.isPublic,
+    this.isPublic = false,
   });
 
   factory Playlist.fromJson(Map<String, dynamic> json) {
+    final public = json['public'];
     return Playlist(
       id: json['id'].toString(),
       name: json['name']?.toString() ?? 'Untitled',
@@ -28,9 +29,20 @@ class Playlist {
       songCount: json['songCount'] as int?,
       duration: json['duration'] as int?,
       coverArtId: json['coverArt']?.toString(),
-      isPublic: json['public'],
+      isPublic: public is bool
+          ? public
+          : public is String && public.toLowerCase() == 'true',
     );
   }
+
+  bool isOwnedBy(String? username) {
+    final owner = this.owner;
+    if (owner == null || owner.isEmpty) return true;
+    if (username == null || username.isEmpty) return false;
+    return owner.toLowerCase() == username.toLowerCase();
+  }
+
+  bool isVisibleTo(String? username) => isPublic || isOwnedBy(username);
 
   Playlist copyWith({String? name, bool? isPublic}) {
     return Playlist(

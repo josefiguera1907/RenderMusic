@@ -118,7 +118,7 @@ class LibraryProvider extends ChangeNotifier {
       }
 
       try {
-        _playlists = await _api!.getPlaylists();
+        _playlists = _visiblePlaylists(await _api!.getPlaylists());
       } catch (e) {
         errors.add('playlists: $e');
       }
@@ -272,10 +272,15 @@ class LibraryProvider extends ChangeNotifier {
     }
   }
 
+  List<Playlist> _visiblePlaylists(List<Playlist> all) {
+    final username = _api?.config.username;
+    return all.where((p) => p.isVisibleTo(username)).toList();
+  }
+
   Future<void> loadPlaylists() async {
     if (_api == null) return;
     try {
-      _playlists = await _api!.getPlaylists();
+      _playlists = _visiblePlaylists(await _api!.getPlaylists());
     } catch (e) {
       _error = e.toString();
     }
@@ -326,19 +331,22 @@ class LibraryProvider extends ChangeNotifier {
     bool isPublic = true,
   }) async {
     final ok = await createPlaylist(name, songIds: songIds, isPublic: isPublic);
-    if (ok && coverBytes != null) {
-      Playlist? created;
-      for (final p in _playlists) {
-        if (p.name == name) {
-          created = p;
-          break;
-        }
-      }
-      if (created != null) {
-        await setPlaylistCover(created.id, coverBytes);
+    if (!ok) return false;
+    Playlist? created;
+    for (final p in _playlists) {
+      if (p.name == name) {
+        created = p;
+        break;
       }
     }
-    return ok;
+    if (created == null) return true;
+    if (isPublic && !created.isPublic) {
+      await updatePlaylistPublic(created.id, true);
+    }
+    if (coverBytes != null) {
+      await setPlaylistCover(created.id, coverBytes);
+    }
+    return true;
   }
 
   Future<bool> addToPlaylist(String playlistId, String songId) async {

@@ -111,6 +111,7 @@ Future<void> _promptAndCreatePlaylist(
     name,
     songIds: [song.id],
     coverBytes: result!.coverBytes,
+    isPublic: result.isPublic,
   );
   messenger.showSnackBar(
     SnackBar(
