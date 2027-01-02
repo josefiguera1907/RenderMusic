@@ -5,6 +5,7 @@ import 'package:subsonic/models/song.dart';
 import 'package:subsonic/services/jam/jam_client.dart';
 import 'package:subsonic/services/jam/jam_protocol.dart';
 import 'package:subsonic/services/jam/jam_server.dart';
+import 'package:subsonic/services/jam/jam_socket_exception.dart';
 import 'package:subsonic/services/jam/jam_sync.dart';
 
 const _song = Song(
@@ -267,6 +268,55 @@ void main() {
       expect(JamSync.rateForDrift(-200), closeTo(1.05, 0.0001));
       expect(JamSync.rateForDrift(100), closeTo(0.95, 0.0001));
       expect(JamSync.rateForDrift(-1000), 1.0);
+    });
+  });
+
+  group('connect failures', () {
+    const link = JamLink(host: '192.168.1.10', port: 43123, token: 'abcdefgh1234');
+
+    test('a fatal socket error rejects at once and reports the reason',
+        () async {
+      final client = JamClient(
+        link: link,
+        name: 'Bob',
+        serverHash: 'abc',
+        connectSocket: (_) async => throw const JamSocketException(
+          'blocked by the browser',
+          fatal: true,
+        ),
+      );
+      final statuses = <JamClientStatus>[];
+      client.status.listen(statuses.add);
+      await client.connect();
+      await _until(() => statuses.contains(JamClientStatus.rejected));
+      expect(statuses, [JamClientStatus.connecting, JamClientStatus.rejected]);
+      expect(client.lastError, 'blocked by the browser');
+      expect(client.isConnected, isFalse);
+      await client.close();
+    });
+
+    test('a transient socket error reports the reason and keeps retrying',
+        () async {
+      var attempts = 0;
+      final client = JamClient(
+        link: link,
+        name: 'Bob',
+        serverHash: 'abc',
+        connectSocket: (_) async {
+          attempts++;
+          throw const JamSocketException('Could not reach the host');
+        },
+      );
+      final statuses = <JamClientStatus>[];
+      client.status.listen(statuses.add);
+      await client.connect();
+      expect(attempts, 1);
+      expect(client.lastError, 'Could not reach the host');
+      expect(statuses, [JamClientStatus.connecting]);
+      await _until(() => attempts >= 2);
+      expect(statuses, contains(JamClientStatus.reconnecting));
+      expect(statuses, isNot(contains(JamClientStatus.rejected)));
+      client.dispose();
     });
   });
 }

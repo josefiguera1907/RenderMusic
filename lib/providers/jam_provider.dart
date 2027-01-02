@@ -516,15 +516,23 @@ class JamProvider extends ChangeNotifier {
       case JamClientStatus.connecting:
         _notice = 'Connecting…';
       case JamClientStatus.reconnecting:
-        _notice = 'Connection lost, retrying…';
+        final reason = _client?.lastError;
+        _notice = reason == null
+            ? 'Connection lost, retrying…'
+            : '$reason — retrying…';
       case JamClientStatus.connected:
         _notice = null;
       case JamClientStatus.ended:
         unawaited(leave());
         _notice = 'The host ended the Jam';
       case JamClientStatus.rejected:
+        final reason = _client?.lastError;
         unawaited(leave());
-        _notice = 'Disconnected from the Jam';
+        if (reason == null) {
+          _notice = 'Disconnected from the Jam';
+        } else {
+          _error = reason;
+        }
     }
     notifyListeners();
   }

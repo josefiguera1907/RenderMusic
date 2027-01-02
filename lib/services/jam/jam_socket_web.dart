@@ -6,6 +6,17 @@ import 'package:web/web.dart';
 import 'jam_socket_exception.dart';
 
 Future<JamSocket> connectJamSocket(String url) async {
+  if (url.startsWith('ws://') && window.location.protocol == 'https:') {
+    final host = Uri.parse(url).host;
+    if (host != 'localhost' && host != '127.0.0.1' && host != '::1') {
+      throw const JamSocketException(
+        'This page is loaded over HTTPS, so the browser blocks insecure ws:// '
+        'connections to the Jam. Open the web app over http:// or join from '
+        'the desktop or Android app.',
+        fatal: true,
+      );
+    }
+  }
   final socket = WebSocket(url);
   final completer = Completer<void>();
   socket.onopen = (Event _) {

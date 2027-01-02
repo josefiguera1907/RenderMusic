@@ -11,13 +11,16 @@ class JamClient {
     required this.name,
     required this.serverHash,
     String? clientId,
+    Future<JamSocket> Function(String url)? connectSocket,
   }) : clientId =
-           clientId ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+            clientId ?? DateTime.now().microsecondsSinceEpoch.toRadixString(36),
+       _connectSocket = connectSocket ?? connectJamSocket;
 
   final JamLink link;
   final String name;
   final String serverHash;
   final String clientId;
+  final Future<JamSocket> Function(String url) _connectSocket;
 
   static const int maxReconnects = 20;
 
@@ -33,6 +36,7 @@ class JamClient {
   int clockOffsetMs = 0;
   int roundTripMs = 0;
   int pongs = 0;
+  String? lastError;
   JamMember? me;
 
   Stream<JamMessage> get messages => _messages.stream;
@@ -49,8 +53,9 @@ class JamClient {
           : JamClientStatus.reconnecting,
     );
     try {
-      final socket = await connectJamSocket(link.wsUrl)
-          .timeout(const Duration(seconds: 10));
+      final socket = await _connectSocket(
+        link.wsUrl,
+      ).timeout(const Duration(seconds: 10));
       _socket = socket;
       socket.textMessages.listen(
         (raw) => _handle(JamMessage.parse(raw)),
@@ -69,6 +74,12 @@ class JamClient {
       _pingTimer = Timer.periodic(const Duration(seconds: 2), (_) => _ping());
       _ping();
     } catch (e) {
+      lastError = jamDescribe(e);
+      if (e is JamSocketException && e.fatal) {
+        _closedByUser = true;
+        _status.add(JamClientStatus.rejected);
+        return;
+      }
       _disconnected();
     }
   }
@@ -127,6 +138,7 @@ class JamClient {
           name: name,
         );
         _reconnects = 0;
+        lastError = null;
         _status.add(JamClientStatus.connected);
         break;
       case JamMessage.ended:
