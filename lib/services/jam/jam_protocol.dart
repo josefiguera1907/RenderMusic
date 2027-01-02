@@ -193,4 +193,24 @@ class JamLink {
     );
     return crypto.md5.convert(utf8.encode(normalized)).toString();
   }
+
+  static bool isLanHost(String host) {
+    final h = host.trim().toLowerCase();
+    if (h.isEmpty) return false;
+    if (h == 'localhost' || h == '::1') return true;
+    if (h.contains(':')) {
+      return h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80:');
+    }
+    final match = RegExp(
+      r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',
+    ).firstMatch(h);
+    if (match == null) return false;
+    final a = int.parse(match.group(1)!);
+    final b = int.parse(match.group(2)!);
+    return a == 10 ||
+        a == 127 ||
+        (a == 169 && b == 254) ||
+        (a == 192 && b == 168) ||
+        (a == 172 && b >= 16 && b <= 31);
+  }
 }

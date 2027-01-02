@@ -3,6 +3,7 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart';
 
+import 'jam_protocol.dart';
 import 'jam_socket_exception.dart';
 
 Future<JamSocket> connectJamSocket(String url) async {
@@ -17,6 +18,15 @@ Future<JamSocket> connectJamSocket(String url) async {
       );
     }
   }
+  final target = Uri.parse(url).host;
+  final crossNetwork =
+      JamLink.isLanHost(target) && !JamLink.isLanHost(window.location.hostname);
+  final hint = crossNetwork
+      ? ' Browsers block a page served from the internet from reaching '
+            'devices on your local network. Open the web app from your local '
+            'network (for example http://192.168.x.x) or join with the '
+            'Android or desktop app.'
+      : '';
   final socket = WebSocket(url);
   final completer = Completer<void>();
   socket.onopen = (Event _) {
@@ -25,14 +35,14 @@ Future<JamSocket> connectJamSocket(String url) async {
   socket.onerror = (Event _) {
     if (!completer.isCompleted) {
       completer.completeError(
-        const JamSocketException('Could not reach the host'),
+        JamSocketException('Could not reach the host.$hint'),
       );
     }
   }.toJS;
   socket.onclose = (Event _) {
     if (!completer.isCompleted) {
       completer.completeError(
-        const JamSocketException('The host refused the connection'),
+        JamSocketException('The host refused the connection.$hint'),
       );
     }
   }.toJS;

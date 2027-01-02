@@ -99,6 +99,34 @@ void main() {
         isNot(JamLink.serverHash('http://other:4533')),
       );
     });
+
+    test('lan hosts are told apart from public ones', () {
+      for (final host in [
+        '192.168.0.199',
+        '10.1.2.3',
+        '172.16.0.1',
+        '172.31.255.255',
+        '169.254.1.1',
+        'localhost',
+        '127.0.0.1',
+        '::1',
+        'fd00::1',
+        'fe80::1',
+      ]) {
+        expect(JamLink.isLanHost(host), isTrue, reason: host);
+      }
+      for (final host in [
+        '147.93.0.33',
+        '100.100.100.100',
+        '172.32.0.1',
+        '172.15.0.1',
+        'example.com',
+        'fd.example.com',
+        '',
+      ]) {
+        expect(JamLink.isLanHost(host), isFalse, reason: host);
+      }
+    });
   });
 
   group('loopback session', () {
