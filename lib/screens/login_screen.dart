@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -13,40 +15,61 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _urlController = TextEditingController(
-    text: 'http://192.168.0.182:4533',
-  );
+  final _urlController = TextEditingController();
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  late final AuthProvider _auth;
+  bool _prefilled = false;
 
   @override
   void initState() {
     super.initState();
-    final auth = context.read<AuthProvider>();
-    if (auth.config != null) {
-      _urlController.text = auth.config!.url;
-      _usernameController.text = auth.config!.username;
-      _passwordController.text = auth.config!.password;
-    }
+    _auth = context.read<AuthProvider>();
+    // The saved session and the remembered address load asynchronously: fill
+    // the form as soon as they arrive, and only once.
+    _auth.addListener(_prefill);
+    _prefill();
   }
 
   @override
   void dispose() {
+    _auth.removeListener(_prefill);
     _urlController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
+  void _prefill() {
+    if (_prefilled) return;
+    // Someone already typing knows better than what was remembered.
+    if (_urlController.text.isNotEmpty) {
+      _prefilled = true;
+      return;
+    }
+    final config = _auth.config;
+    final url = _auth.lastServerUrl;
+    if (url == null) return;
+    _prefilled = true;
+    _urlController.text = url;
+    if (config != null) {
+      _usernameController.text = config.username;
+      _passwordController.text = config.password;
+    }
+  }
+
   Future<void> _connect() async {
-    final auth = context.read<AuthProvider>();
-    final config = ServerConfig(
-      url: _urlController.text.trim(),
-      username: _usernameController.text.trim(),
-      password: _passwordController.text,
+    final url = _urlController.text.trim();
+    // Remembered even if it fails, so it is still there on the next try.
+    unawaited(_auth.rememberServerUrl(url));
+    await _auth.connect(
+      ServerConfig(
+        url: url,
+        username: _usernameController.text.trim(),
+        password: _passwordController.text,
+      ),
     );
-    await auth.connect(config);
   }
 
   @override
@@ -91,6 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   prefixIcon: Icon(Icons.dns_rounded, color: AppTheme.subtext),
                 ),
                 keyboardType: TextInputType.url,
+                autocorrect: false,
                 onSubmitted: (_) => _connect(),
               ),
               const SizedBox(height: 16),
