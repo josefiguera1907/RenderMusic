@@ -58,3 +58,13 @@ location /jam {
 ```
 
 Los tests viven en la app (`test/jam_relay_test.dart`) porque ejercitan el relay junto con el `JamServer` y el `JamClient` reales.
+
+## Comprobar un despliegue
+
+Desde la raíz de la app, contra el relay publicado (usa la dirección por defecto de la app, o pasa otra):
+
+```bash
+dart run --packages=.dart_tool/package_config.json jam_relay/tool/e2e.dart
+```
+
+Hostea una sala con el código real de la app, une un invitado, comprueba mensajes en ambos sentidos, la expulsión y el rechazo `no-host`, y termina con `E2E: TODO OK`.
