@@ -12,7 +12,7 @@ import '../services/ytdl_service.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String packageInfoVersion = '1.0.4';
+  static const String packageInfoVersion = '1.0.5';
 
   @override
   Widget build(BuildContext context) {

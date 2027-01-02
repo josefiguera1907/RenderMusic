@@ -1,7 +1,7 @@
 name: subsonic
 description: "RenderMusic - Desktop client for Subsonic/Navidrome music servers"
 publish_to: 'none'
-version: 1.0.4+1
+version: 1.0.5+2
 
 environment:
   sdk: ^3.13.1
