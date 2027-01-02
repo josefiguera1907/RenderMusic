@@ -99,6 +99,31 @@ void main() {
         isNot(JamLink.serverHash('http://other:4533')),
       );
     });
+
+    test('relay links build and parse', () {
+      const relay = 'wss://relay.example.com/jam';
+      final link = JamLink.viaRelay(relay, 'abcdefgh1234');
+      expect(link.viaRelay, isTrue);
+      expect(link.isValid, isTrue);
+      expect(link.wsUrl, '$relay?room=abcdefgh1234');
+      expect(
+        JamLink.hostUrl(relay, 'abcdefgh1234', maxGuests: 8),
+        '$relay?room=abcdefgh1234&host=1&max=8',
+      );
+
+      final back = JamLink.parse(link.uri)!;
+      expect(back.viaRelay, isTrue);
+      expect(back.token, 'abcdefgh1234');
+      expect(back.relay, relay);
+
+      // Without a relay host in the link the default one is used.
+      expect(
+        JamLink.parse('rendermusic://jam?r=abcdefgh1234')!.relay,
+        JamLink.relayUrl,
+      );
+      expect(JamLink.parse('rendermusic://jam?r=abcdefgh1234&h=a b'), isNull);
+      expect(JamLink.parse('rendermusic://jam?r=short')!.isValid, isFalse);
+    });
   });
 
   group('loopback session', () {

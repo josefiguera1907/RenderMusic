@@ -1,0 +1,6 @@
+name: jam_relay
+description: WebSocket relay that lets RenderMusic users host and join Jams from anywhere.
+publish_to: none
+
+environment:
+  sdk: ^3.5.0

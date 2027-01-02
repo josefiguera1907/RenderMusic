@@ -153,12 +153,53 @@ class JamLink {
   final int port;
   final String token;
 
-  const JamLink({required this.host, required this.port, required this.token});
+  /// Base WebSocket URL of the relay (`ws://` or `wss://`) when the Jam goes
+  /// through it instead of straight to the host's machine.
+  final String? relay;
 
-  String get uri =>
-      'rendermusic://jam?h=${Uri.encodeComponent(host)}&p=$port&t=${Uri.encodeComponent(token)}';
+  const JamLink({
+    required this.host,
+    required this.port,
+    required this.token,
+    this.relay,
+  });
 
-  String get wsUrl => 'ws://$host:$port/jam?t=${Uri.encodeComponent(token)}';
+  /// A Jam hosted through the relay: [relayUrl] is its base WebSocket URL and
+  /// [token] the room the host claims there.
+  const JamLink.viaRelay(String relayUrl, this.token)
+    : host = '',
+      port = 0,
+      relay = relayUrl;
+
+  /// The relay everyone reaches by default. It is served by the same site as
+  /// the web app: secure by default, and the sockets fall back to plain `ws://`
+  /// while that site has no certificate.
+  static const String relayHost = 'rendermusic.lat';
+  static String get relayUrl => 'wss://$relayHost/jam';
+
+  static final RegExp _relayHostName = RegExp(r'^[A-Za-z0-9.-]+$');
+
+  bool get viaRelay => relay != null;
+
+  String get uri {
+    if (viaRelay) {
+      final relayHostName = Uri.tryParse(relay!)?.host ?? relayHost;
+      return 'rendermusic://jam?r=${Uri.encodeComponent(token)}'
+          '&h=${Uri.encodeComponent(relayHostName)}';
+    }
+    return 'rendermusic://jam?h=${Uri.encodeComponent(host)}&p=$port'
+        '&t=${Uri.encodeComponent(token)}';
+  }
+
+  String get wsUrl {
+    if (viaRelay) return '$relay?room=${Uri.encodeComponent(token)}';
+    return 'ws://$host:$port/jam?t=${Uri.encodeComponent(token)}';
+  }
+
+  /// Where the host connects to claim [token] on the relay, admitting up to
+  /// [maxGuests] guests.
+  static String hostUrl(String relayUrl, String token, {int maxGuests = 8}) =>
+      '$relayUrl?room=${Uri.encodeComponent(token)}&host=1&max=$maxGuests';
 
   static JamLink? parse(String input) {
     var text = input.trim();
@@ -166,6 +207,12 @@ class JamLink {
     if (text.startsWith('rendermusic://')) {
       final uri = Uri.tryParse(text);
       if (uri == null) return null;
+      final room = uri.queryParameters['r'];
+      if (room != null) {
+        final relayHostName = uri.queryParameters['h'] ?? relayHost;
+        if (!_relayHostName.hasMatch(relayHostName)) return null;
+        return JamLink.viaRelay('wss://$relayHostName/jam', room);
+      }
       return JamLink(
         host: uri.queryParameters['h'] ?? '',
         port: int.tryParse(uri.queryParameters['p'] ?? '') ?? 0,
@@ -183,8 +230,9 @@ class JamLink {
     );
   }
 
-  bool get isValid =>
-      host.isNotEmpty && port > 0 && port < 65536 && token.length >= 8;
+  bool get isValid => viaRelay
+      ? token.length >= 8
+      : host.isNotEmpty && port > 0 && port < 65536 && token.length >= 8;
 
   static String serverHash(String serverUrl) {
     final normalized = serverUrl.trim().toLowerCase().replaceAll(

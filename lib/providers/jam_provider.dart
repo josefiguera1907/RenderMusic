@@ -70,6 +70,18 @@ class JamProvider extends ChangeNotifier {
     return _reactions.where((r) => now.difference(r.at).inSeconds < 5).toList();
   }
 
+  /// Where Jams hosted over the internet are relayed.
+  static String get relayUrl => JamLink.relayUrl;
+
+  /// The room lives on the relay instead of this machine.
+  bool get isRelay => _server?.relayUrl != null;
+
+  /// Invite link of a Jam hosted through the relay.
+  String? get inviteLink {
+    final url = _server?.relayUrl;
+    return url == null ? null : JamLink.viaRelay(url, token).uri;
+  }
+
   String linkFor(String address) =>
       JamLink(host: address, port: port, token: token).uri;
 
@@ -106,11 +118,14 @@ class JamProvider extends ChangeNotifier {
     PlayerProvider player, {
     required String userName,
     required String serverUrl,
+    bool viaRelay = false,
   }) async {
     if (_role != JamRole.none) return;
     _error = null;
-    if (kIsWeb) {
-      _error = 'Hosting a Jam is not available in the web version';
+    if (!viaRelay && kIsWeb) {
+      _error =
+          'Hosting on your network is not available in the web version. '
+          'Start the Jam over the internet instead.';
       notifyListeners();
       return;
     }
@@ -119,8 +134,13 @@ class JamProvider extends ChangeNotifier {
     final server = JamServer(hostName: userName, serverHash: _serverHash);
     server.onRequest = _onGuestRequest;
     server.onMembersChanged = () => _scheduleBroadcast();
+    server.onRelayLost = _relayLost;
     try {
-      await server.start();
+      if (viaRelay) {
+        await server.startRelay(relayUrl);
+      } else {
+        await server.start();
+      }
     } catch (e) {
       _error = 'Could not start the Jam: $e';
       notifyListeners();
@@ -502,13 +522,24 @@ class JamProvider extends ChangeNotifier {
           message.payload['from'] as String? ?? 'Someone',
         );
       case JamMessage.error:
-        final text = message.payload['message'] == 'different-server'
-            ? 'That Jam is on a different music server'
-            : 'The host rejected the connection';
+        final text = switch (message.payload['message']) {
+          'different-server' => 'That Jam is on a different music server',
+          'no-host' => 'The host is not connected right now',
+          'room-full' => 'That Jam is full',
+          'bad-room' => 'That is not a valid Jam link',
+          _ => 'The host rejected the connection',
+        };
         unawaited(leave());
         _error = text;
         notifyListeners();
     }
+  }
+
+  void _relayLost() {
+    if (_role != JamRole.host) return;
+    unawaited(leave());
+    _error = 'Lost the connection to the Jam relay';
+    notifyListeners();
   }
 
   void _onStatus(JamClientStatus status) {

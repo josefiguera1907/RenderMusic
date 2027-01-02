@@ -1,0 +1,4 @@
+# https://dart.dev/tools/package/pubspec#published-packages
+pubspec.lock
+.dart_tool/
+build/

@@ -33,13 +33,19 @@ class _JamPanelState extends State<JamPanel> {
     super.dispose();
   }
 
-  Future<void> _start(JamProvider jam, AuthProvider auth) async {
+  Future<void> _start(
+    JamProvider jam,
+    AuthProvider auth, {
+    bool viaRelay = false,
+  }) async {
     final player = context.read<PlayerProvider>();
     await jam.startJam(
       player,
       userName: auth.config?.username ?? 'Host',
       serverUrl: auth.config?.url ?? '',
+      viaRelay: viaRelay,
     );
+    if (viaRelay) return;
     final addresses = await JamProvider.localAddresses();
     if (mounted) setState(() => _address = addresses.firstOrNull);
   }
@@ -90,6 +96,7 @@ class _JamPanelState extends State<JamPanel> {
                 error: jam.error,
                 notice: jam.notice,
                 onStart: () => _start(jam, auth),
+                onStartRelay: () => _start(jam, auth, viaRelay: true),
                 onJoin: () => _join(jam, auth),
               )
             : Column(
@@ -170,6 +177,7 @@ class _StartOrJoin extends StatelessWidget {
   final String? error;
   final String? notice;
   final VoidCallback onStart;
+  final VoidCallback onStartRelay;
   final VoidCallback onJoin;
 
   const _StartOrJoin({
@@ -177,6 +185,7 @@ class _StartOrJoin extends StatelessWidget {
     required this.error,
     required this.notice,
     required this.onStart,
+    required this.onStartRelay,
     required this.onJoin,
   });
 
@@ -192,53 +201,63 @@ class _StartOrJoin extends StatelessWidget {
             'songs to the shared queue.',
             style: TextStyle(color: AppTheme.light, fontSize: 14, height: 1.4),
           ),
-          if (kIsWeb) ...[
-            const SizedBox(height: 12),
-            Text(
-              'In the web version you can join a Jam hosted from the desktop '
-              'or Android app with the link the host shares.',
-              style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+          const SizedBox(height: 20),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: onStartRelay,
+              icon: Icon(Icons.public_rounded, size: 18),
+              label: Text('Start a Jam over the internet'),
             ),
-          ] else ...[
-            const SizedBox(height: 20),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Your current queue becomes the shared queue. Anyone with the '
+            'link can join from anywhere, including from the web version.',
+            style: TextStyle(color: AppTheme.subtext, fontSize: 12),
+          ),
+          if (!kIsWeb) ...[
+            const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: onStart,
-                icon: Icon(Icons.speaker_group_rounded, size: 18),
-                label: Text('Start a Jam'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.white,
+                ),
+                icon: Icon(Icons.lan_rounded, size: 18),
+                label: Text('Start a Jam on my network'),
               ),
             ),
             const SizedBox(height: 6),
             Text(
-              'Your current queue becomes the shared queue. Others join with '
-              'the link (same Wi-Fi or Tailscale network).',
+              'Same Wi-Fi or Tailscale network only: guests connect straight '
+              'to this computer.',
               style: TextStyle(color: AppTheme.subtext, fontSize: 12),
             ),
           ],
-          if (!kIsWeb)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 18),
-              child: Row(
-                children: [
-                  Expanded(child: Divider(color: AppTheme.hover)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'or join one',
-                      style: TextStyle(color: AppTheme.subtext, fontSize: 12),
-                    ),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 18),
+            child: Row(
+              children: [
+                Expanded(child: Divider(color: AppTheme.hover)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    'or join one',
+                    style: TextStyle(color: AppTheme.subtext, fontSize: 12),
                   ),
-                  Expanded(child: Divider(color: AppTheme.hover)),
-                ],
-              ),
+                ),
+                Expanded(child: Divider(color: AppTheme.hover)),
+              ],
             ),
+          ),
           TextField(
             controller: controller,
             style: TextStyle(color: AppTheme.white),
             decoration: InputDecoration(
               labelText: 'Jam link',
-              hintText: 'rendermusic://jam?h=192.168.1.10&p=...',
+              hintText: 'rendermusic://jam?r=...',
               prefixIcon: Icon(Icons.link_rounded, color: AppTheme.subtext),
             ),
             onSubmitted: (_) => onJoin(),
@@ -298,6 +317,7 @@ class _HostSectionState extends State<_HostSection> {
   @override
   void initState() {
     super.initState();
+    if (widget.jam.isRelay) return;
     JamProvider.localAddresses().then((list) {
       if (mounted) {
         setState(() => _addresses = list);
@@ -311,8 +331,11 @@ class _HostSectionState extends State<_HostSection> {
   @override
   Widget build(BuildContext context) {
     final jam = widget.jam;
+    final relay = jam.isRelay;
     final address = widget.address ?? _addresses.firstOrNull;
-    final link = address == null ? '' : jam.linkFor(address);
+    final link = relay
+        ? (jam.inviteLink ?? '')
+        : (address == null ? '' : jam.linkFor(address));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -321,42 +344,13 @@ class _HostSectionState extends State<_HostSection> {
           style: TextStyle(color: AppTheme.subtext, fontSize: 12),
         ),
         const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.hover,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SelectableText(
-                  link.isEmpty ? 'Detecting address…' : link,
-                  style: TextStyle(
-                    color: AppTheme.white,
-                    fontSize: 12,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton(
-              tooltip: 'Copy link',
-              icon: Icon(
-                widget.copied == link
-                    ? Icons.check_rounded
-                    : Icons.copy_rounded,
-                color: widget.copied == link ? AppTheme.green : AppTheme.white,
-              ),
-              onPressed: link.isEmpty ? null : () => widget.onCopy(link),
-            ),
-          ],
+        _LinkField(
+          link: link,
+          placeholder: relay ? '' : 'Detecting address…',
+          copied: widget.copied,
+          onCopy: widget.onCopy,
         ),
-        if (_addresses.length > 1) ...[
+        if (!relay && _addresses.length > 1) ...[
           const SizedBox(height: 8),
           SizedBox(
             width: 260,
@@ -392,7 +386,10 @@ class _HostSectionState extends State<_HostSection> {
           onChanged: jam.setEveryoneControls,
         ),
         Text(
-          Platform.isAndroid
+          relay
+              ? 'Anyone with the link can join from anywhere, including from '
+                    'the web version.'
+              : Platform.isAndroid
               ? 'Others on the same Wi-Fi network can join with this link.'
               : 'If nobody can connect, allow RenderMusic in the Windows '
                     'firewall (private networks).',
@@ -405,6 +402,55 @@ class _HostSectionState extends State<_HostSection> {
   String _label(String address) {
     if (address.startsWith('100.')) return '$address  (Tailscale)';
     return address;
+  }
+}
+
+/// The invite link with its copy button; [placeholder] shows while it is empty.
+class _LinkField extends StatelessWidget {
+  final String link;
+  final String placeholder;
+  final String? copied;
+  final Future<void> Function(String link) onCopy;
+
+  const _LinkField({
+    required this.link,
+    required this.placeholder,
+    required this.copied,
+    required this.onCopy,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.hover,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: SelectableText(
+              link.isEmpty ? placeholder : link,
+              style: TextStyle(
+                color: AppTheme.white,
+                fontSize: 12,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: 'Copy link',
+          icon: Icon(
+            copied == link ? Icons.check_rounded : Icons.copy_rounded,
+            color: copied == link ? AppTheme.green : AppTheme.white,
+          ),
+          onPressed: link.isEmpty ? null : () => onCopy(link),
+        ),
+      ],
+    );
   }
 }
 

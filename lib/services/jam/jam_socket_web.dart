@@ -6,8 +6,16 @@ import 'package:web/web.dart';
 import 'jam_socket_exception.dart';
 
 Future<JamSocket> connectJamSocket(String url) async {
-  if (url.startsWith('ws://') && window.location.protocol == 'https:') {
-    final host = Uri.parse(url).host;
+  var target = url;
+  // The relay is served by this same site, which only has TLS while a
+  // certificate is installed: use the scheme the page was loaded with.
+  if (target.startsWith('wss://') &&
+      window.location.protocol == 'http:' &&
+      Uri.parse(target).host == Uri.parse(window.location.href).host) {
+    target = 'ws://${target.substring('wss://'.length)}';
+  }
+  if (target.startsWith('ws://') && window.location.protocol == 'https:') {
+    final host = Uri.parse(target).host;
     if (host != 'localhost' && host != '127.0.0.1' && host != '::1') {
       throw const JamSocketException(
         'This page is loaded over HTTPS, so the browser blocks insecure ws:// '
@@ -17,7 +25,7 @@ Future<JamSocket> connectJamSocket(String url) async {
       );
     }
   }
-  final socket = WebSocket(url);
+  final socket = WebSocket(target);
   final completer = Completer<void>();
   socket.onopen = (Event _) {
     if (!completer.isCompleted) completer.complete();
